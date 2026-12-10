@@ -12,13 +12,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
-import com.minetan1229.mihyvibe.domain.VibeMode
+import com.minetan1229.mihyvibe.domain.VibeState
 import com.minetan1229.mihyvibe.platform.AndroidVibratorAdapter
 import com.minetan1229.mihyvibe.platform.VibeForegroundService
+import com.minetan1229.mihyvibe.platform.VibePreferences
 import com.minetan1229.mihyvibe.platform.VibeStateHolder
 import com.minetan1229.mihyvibe.ui.MainScreen
 
 class MainActivity : ComponentActivity() {
+    private lateinit var preferences: VibePreferences
+
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
             // WHY: Service remains operational even if user declines ongoing notification permission.
@@ -28,8 +31,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        preferences = VibePreferences(this)
         val capability = AndroidVibratorAdapter(this).detectCapability()
-        VibeStateHolder.syncCapability(capability)
+        val current = VibeStateHolder.state.value
+        if (!current.isRunning) {
+            val saved = preferences.load()
+            VibeStateHolder.update(
+                VibeState(
+                    isRunning = false,
+                    intensityPercent = saved.intensityPercent,
+                    mode = saved.mode,
+                    tempo = saved.tempo,
+                    autoStop = saved.autoStop,
+                    capability = capability
+                )
+            )
+        } else {
+            VibeStateHolder.syncCapability(capability)
+        }
         requestNotificationPermissionIfNeeded()
 
         setContent {
@@ -40,10 +59,11 @@ class MainActivity : ComponentActivity() {
                     if (state.isRunning) {
                         sendServiceAction(VibeForegroundService.ACTION_STOP)
                     } else {
-                        startVibrationService(state.intensityPercent, state.mode)
+                        startVibrationService(state)
                     }
                 },
                 onIntensityChange = { percent ->
+                    preferences.saveIntensity(percent)
                     VibeStateHolder.update(state.copy(intensityPercent = percent))
                     if (state.isRunning) {
                         val intent = Intent(this, VibeForegroundService::class.java).apply {
@@ -54,6 +74,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onModeSelect = { mode ->
+                    preferences.saveMode(mode)
                     VibeStateHolder.update(state.copy(mode = mode))
                     if (state.isRunning) {
                         val intent = Intent(this, VibeForegroundService::class.java).apply {
@@ -62,16 +83,40 @@ class MainActivity : ComponentActivity() {
                         }
                         startService(intent)
                     }
+                },
+                onTempoSelect = { tempo ->
+                    preferences.saveTempo(tempo)
+                    VibeStateHolder.update(state.copy(tempo = tempo))
+                    if (state.isRunning) {
+                        val intent = Intent(this, VibeForegroundService::class.java).apply {
+                            action = VibeForegroundService.ACTION_SET_TEMPO
+                            putExtra(VibeForegroundService.EXTRA_TEMPO, tempo.name)
+                        }
+                        startService(intent)
+                    }
+                },
+                onAutoStopSelect = { option ->
+                    preferences.saveAutoStop(option)
+                    VibeStateHolder.update(state.copy(autoStop = option))
+                    if (state.isRunning) {
+                        val intent = Intent(this, VibeForegroundService::class.java).apply {
+                            action = VibeForegroundService.ACTION_SET_AUTO_STOP
+                            putExtra(VibeForegroundService.EXTRA_AUTO_STOP, option.name)
+                        }
+                        startService(intent)
+                    }
                 }
             )
         }
     }
 
-    private fun startVibrationService(intensityPercent: Int, mode: VibeMode) {
+    private fun startVibrationService(state: VibeState) {
         val intent = Intent(this, VibeForegroundService::class.java).apply {
             action = VibeForegroundService.ACTION_START
-            putExtra(VibeForegroundService.EXTRA_INTENSITY, intensityPercent)
-            putExtra(VibeForegroundService.EXTRA_MODE, mode.name)
+            putExtra(VibeForegroundService.EXTRA_INTENSITY, state.intensityPercent)
+            putExtra(VibeForegroundService.EXTRA_MODE, state.mode.name)
+            putExtra(VibeForegroundService.EXTRA_TEMPO, state.tempo.name)
+            putExtra(VibeForegroundService.EXTRA_AUTO_STOP, state.autoStop.name)
         }
         ContextCompat.startForegroundService(this, intent)
     }

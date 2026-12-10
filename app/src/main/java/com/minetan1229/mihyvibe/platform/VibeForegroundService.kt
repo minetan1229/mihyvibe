@@ -17,10 +17,12 @@ import androidx.core.app.NotificationCompat
 import com.minetan1229.mihyvibe.MainActivity
 import com.minetan1229.mihyvibe.R
 import com.minetan1229.mihyvibe.domain.AmplitudeCapability
+import com.minetan1229.mihyvibe.domain.AutoStopOption
 import com.minetan1229.mihyvibe.domain.ChunkScheduler
 import com.minetan1229.mihyvibe.domain.VibeEngine
 import com.minetan1229.mihyvibe.domain.VibeMode
 import com.minetan1229.mihyvibe.domain.VibeState
+import com.minetan1229.mihyvibe.domain.VibeTempo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,6 +62,7 @@ class VibeForegroundService : Service() {
     private lateinit var vibratorAdapter: AndroidVibratorAdapter
     private lateinit var engine: VibeEngine
     private var wakeLock: PowerManager.WakeLock? = null
+    private var isStoppingSelf = false
 
     override fun onCreate() {
         super.onCreate()
@@ -74,12 +77,17 @@ class VibeForegroundService : Service() {
                 VibeStateHolder.update(next)
                 if (next.isRunning) {
                     updateNotification(next)
+                } else if (!isStoppingSelf) {
+                    // WHY: Release wake lock and foreground notification immediately when auto-stop timer fires.
+                    finishForegroundSession()
                 }
             }
         )
         val current = VibeStateHolder.state.value
         engine.setIntensity(current.intensityPercent)
         engine.setMode(current.mode)
+        engine.setTempo(current.tempo)
+        engine.setAutoStop(current.autoStop)
         ensureNotificationChannel()
     }
 
@@ -92,6 +100,13 @@ class VibeForegroundService : Service() {
                 intent.getStringExtra(EXTRA_MODE)?.let { name ->
                     VibeMode.entries.firstOrNull { it.name == name }?.let { engine.setMode(it) }
                 }
+                intent.getStringExtra(EXTRA_TEMPO)?.let { name ->
+                    VibeTempo.entries.firstOrNull { it.name == name }?.let { engine.setTempo(it) }
+                }
+                intent.getStringExtra(EXTRA_AUTO_STOP)?.let { name ->
+                    AutoStopOption.entries.firstOrNull { it.name == name }?.let { engine.setAutoStop(it) }
+                }
+                isStoppingSelf = false
                 promoteToForeground(engine.state.copy(isRunning = true))
                 acquireWakeLock()
                 engine.start()
@@ -104,6 +119,14 @@ class VibeForegroundService : Service() {
                 val modeName = intent.getStringExtra(EXTRA_MODE)
                 VibeMode.entries.firstOrNull { it.name == modeName }?.let { engine.setMode(it) }
             }
+            ACTION_SET_TEMPO -> {
+                val tempoName = intent.getStringExtra(EXTRA_TEMPO)
+                VibeTempo.entries.firstOrNull { it.name == tempoName }?.let { engine.setTempo(it) }
+            }
+            ACTION_SET_AUTO_STOP -> {
+                val autoStopName = intent.getStringExtra(EXTRA_AUTO_STOP)
+                AutoStopOption.entries.firstOrNull { it.name == autoStopName }?.let { engine.setAutoStop(it) }
+            }
             ACTION_STOP -> {
                 stopVibrationAndSelf()
             }
@@ -112,6 +135,7 @@ class VibeForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        isStoppingSelf = true
         engine.stop()
         releaseWakeLock()
         super.onDestroy()
@@ -120,7 +144,12 @@ class VibeForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun stopVibrationAndSelf() {
+        isStoppingSelf = true
         engine.stop()
+        finishForegroundSession()
+    }
+
+    private fun finishForegroundSession() {
         releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -157,7 +186,8 @@ class VibeForegroundService : Service() {
             Intent(this, VibeForegroundService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val contentText = "${modeLabel(state.mode)}・強さ ${state.intensityPercent}%"
+        val timerSuffix = state.remainingSeconds?.let { " / 残り ${formatMinutesSeconds(it)}" } ?: ""
+        val contentText = "${modeLabel(state.mode)}・強さ ${state.intensityPercent}%$timerSuffix"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_vibe_notification)
             .setContentTitle(getString(R.string.notification_title))
@@ -208,13 +238,23 @@ class VibeForegroundService : Service() {
         VibeMode.RANDOM -> "ランダム"
     }
 
+    private fun formatMinutesSeconds(totalSeconds: Long): String {
+        val minutes = totalSeconds / 60L
+        val seconds = totalSeconds % 60L
+        return "%d:%02d".format(minutes, seconds)
+    }
+
     companion object {
         const val ACTION_START = "com.minetan1229.mihyvibe.action.START"
         const val ACTION_STOP = "com.minetan1229.mihyvibe.action.STOP"
         const val ACTION_SET_INTENSITY = "com.minetan1229.mihyvibe.action.SET_INTENSITY"
         const val ACTION_SET_MODE = "com.minetan1229.mihyvibe.action.SET_MODE"
+        const val ACTION_SET_TEMPO = "com.minetan1229.mihyvibe.action.SET_TEMPO"
+        const val ACTION_SET_AUTO_STOP = "com.minetan1229.mihyvibe.action.SET_AUTO_STOP"
         const val EXTRA_INTENSITY = "extra_intensity"
         const val EXTRA_MODE = "extra_mode"
+        const val EXTRA_TEMPO = "extra_tempo"
+        const val EXTRA_AUTO_STOP = "extra_auto_stop"
 
         private const val CHANNEL_ID = "mihyvibe_active"
         private const val NOTIFICATION_ID = 1001
