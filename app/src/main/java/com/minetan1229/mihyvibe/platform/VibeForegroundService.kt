@@ -19,6 +19,7 @@ import com.minetan1229.mihyvibe.R
 import com.minetan1229.mihyvibe.domain.AmplitudeCapability
 import com.minetan1229.mihyvibe.domain.AutoStopOption
 import com.minetan1229.mihyvibe.domain.ChunkScheduler
+import com.minetan1229.mihyvibe.domain.TimerFormatter
 import com.minetan1229.mihyvibe.domain.VibeEngine
 import com.minetan1229.mihyvibe.domain.VibeMode
 import com.minetan1229.mihyvibe.domain.VibeState
@@ -41,13 +42,17 @@ object VibeStateHolder {
 }
 
 private class MainLooperChunkScheduler(
-    private val handler: Handler = Handler(Looper.getMainLooper())
+    private val handler: Handler = Handler(Looper.getMainLooper()),
+    private val onBeforeDispatch: () -> Unit = {}
 ) : ChunkScheduler {
     private var pendingRunnable: Runnable? = null
 
     override fun scheduleNext(delayMs: Long, action: () -> Unit) {
         cancel()
-        val runnable = Runnable { action() }
+        val runnable = Runnable {
+            onBeforeDispatch()
+            action()
+        }
         pendingRunnable = runnable
         handler.postDelayed(runnable, delayMs)
     }
@@ -71,7 +76,7 @@ class VibeForegroundService : Service() {
         VibeStateHolder.syncCapability(capability)
         engine = VibeEngine(
             vibratorOutput = vibratorAdapter,
-            scheduler = MainLooperChunkScheduler(),
+            scheduler = MainLooperChunkScheduler(onBeforeDispatch = { renewWakeLockLease() }),
             initialCapability = capability,
             onStateChanged = { next ->
                 VibeStateHolder.update(next)
@@ -108,7 +113,7 @@ class VibeForegroundService : Service() {
                 }
                 isStoppingSelf = false
                 promoteToForeground(engine.state.copy(isRunning = true))
-                acquireWakeLock()
+                renewWakeLockLease()
                 engine.start()
             }
             ACTION_SET_INTENSITY -> {
@@ -186,7 +191,9 @@ class VibeForegroundService : Service() {
             Intent(this, VibeForegroundService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val timerSuffix = state.remainingSeconds?.let { " / 残り ${formatMinutesSeconds(it)}" } ?: ""
+        val timerSuffix = state.remainingSeconds?.let {
+            " / 残り ${TimerFormatter.formatMinutesSeconds(it)}"
+        } ?: ""
         val contentText = "${modeLabel(state.mode)}・強さ ${state.intensityPercent}%$timerSuffix"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_vibe_notification)
@@ -209,17 +216,19 @@ class VibeForegroundService : Service() {
         manager.createNotificationChannel(channel)
     }
 
-    private fun acquireWakeLock() {
-        if (wakeLock?.isHeld == true) return
-        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-        // WHY: Keep chunk refresh timer alive when screen turns off.
-        wakeLock = powerManager.newWakeLock(
-            PowerManager.PARTIAL_WAKE_LOCK,
-            "mihyvibe:ContinuousVibrationWakeLock"
-        ).apply {
-            setReferenceCounted(false)
-            acquire()
+    private fun renewWakeLockLease() {
+        val lock = wakeLock ?: run {
+            val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+            powerManager.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "mihyvibe:ContinuousVibrationWakeLock"
+            ).apply {
+                setReferenceCounted(false)
+                wakeLock = this
+            }
         }
+        // WHY: Bounded lease renewed on every chunk avoids Lint WakelockTimeout and prevents indefinite drain on crash.
+        lock.acquire(WAKE_LOCK_LEASE_MS)
     }
 
     private fun releaseWakeLock() {
@@ -238,12 +247,6 @@ class VibeForegroundService : Service() {
         VibeMode.RANDOM -> "ランダム"
     }
 
-    private fun formatMinutesSeconds(totalSeconds: Long): String {
-        val minutes = totalSeconds / 60L
-        val seconds = totalSeconds % 60L
-        return "%d:%02d".format(minutes, seconds)
-    }
-
     companion object {
         const val ACTION_START = "com.minetan1229.mihyvibe.action.START"
         const val ACTION_STOP = "com.minetan1229.mihyvibe.action.STOP"
@@ -258,5 +261,6 @@ class VibeForegroundService : Service() {
 
         private const val CHANNEL_ID = "mihyvibe_active"
         private const val NOTIFICATION_ID = 1001
+        private const val WAKE_LOCK_LEASE_MS = 10L * 60L * 1000L
     }
 }

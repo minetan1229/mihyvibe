@@ -1,5 +1,5 @@
 <resources>
     <style name="Theme.MihyVibe" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FDF4F6</item>
+        <item name="android:windowBackground">@color/blush_canvas</item>
     </style>
 </resources>

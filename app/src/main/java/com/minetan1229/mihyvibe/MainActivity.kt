@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onIntensityChange = { percent ->
-                    preferences.saveIntensity(percent)
+                    if (percent == state.intensityPercent) return@MainScreen
                     VibeStateHolder.update(state.copy(intensityPercent = percent))
                     if (state.isRunning) {
                         val intent = Intent(this, VibeForegroundService::class.java).apply {
@@ -73,7 +73,11 @@ class MainActivity : ComponentActivity() {
                         startService(intent)
                     }
                 },
+                onIntensityCommit = { percent ->
+                    preferences.saveIntensity(percent)
+                },
                 onModeSelect = { mode ->
+                    if (mode == state.mode) return@MainScreen
                     preferences.saveMode(mode)
                     VibeStateHolder.update(state.copy(mode = mode))
                     if (state.isRunning) {
@@ -85,6 +89,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onTempoSelect = { tempo ->
+                    if (tempo == state.tempo) return@MainScreen
                     preferences.saveTempo(tempo)
                     VibeStateHolder.update(state.copy(tempo = tempo))
                     if (state.isRunning) {
@@ -96,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onAutoStopSelect = { option ->
+                    if (option == state.autoStop) return@MainScreen
                     preferences.saveAutoStop(option)
                     VibeStateHolder.update(state.copy(autoStop = option))
                     if (state.isRunning) {

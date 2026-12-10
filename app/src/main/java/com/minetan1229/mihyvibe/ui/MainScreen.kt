@@ -24,7 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.minetan1229.mihyvibe.domain.AmplitudeCapability
 import com.minetan1229.mihyvibe.domain.AmplitudeMapper
 import com.minetan1229.mihyvibe.domain.AutoStopOption
+import com.minetan1229.mihyvibe.domain.TimerFormatter
 import com.minetan1229.mihyvibe.domain.VibeMode
 import com.minetan1229.mihyvibe.domain.VibeState
 import com.minetan1229.mihyvibe.domain.VibeTempo
@@ -51,11 +52,12 @@ fun MainScreen(
     state: VibeState,
     onToggle: () -> Unit,
     onIntensityChange: (Int) -> Unit,
+    onIntensityCommit: (Int) -> Unit,
     onModeSelect: (VibeMode) -> Unit,
     onTempoSelect: (VibeTempo) -> Unit,
     onAutoStopSelect: (AutoStopOption) -> Unit
 ) {
-    var isLocked by remember { mutableStateOf(false) }
+    var isLocked by rememberSaveable { mutableStateOf(false) }
     val mappedAmplitude = AmplitudeMapper.toAndroidAmplitude(state.intensityPercent, state.capability)
     val hardwareReadout = when (state.capability) {
         AmplitudeCapability.SUPPORTED -> "$mappedAmplitude / 255"
@@ -88,19 +90,32 @@ fun MainScreen(
                 .weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            PrimaryPowerControl(
-                isRunning = state.isRunning,
-                intensityPercent = state.intensityPercent,
-                enabled = !isLocked,
-                onToggle = onToggle
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PrimaryPowerControl(
+                    isRunning = state.isRunning,
+                    intensityPercent = state.intensityPercent,
+                    enabled = !isLocked,
+                    onToggle = onToggle
+                )
+                if (isLocked) {
+                    Text(
+                        text = "右上の「ロック中」をタップして解除",
+                        color = DesignTokens.InkSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             IntensitySection(
                 intensityPercent = state.intensityPercent,
                 enabled = !isLocked && state.capability == AmplitudeCapability.SUPPORTED,
-                onIntensityChange = onIntensityChange
+                onIntensityChange = onIntensityChange,
+                onIntensityCommit = onIntensityCommit
             )
             ModeSelector(
                 selected = state.mode,
@@ -152,7 +167,7 @@ private fun HeaderRow(
             )
             val statusText = when {
                 !isRunning -> "停止中  $hardwareReadout"
-                remainingSeconds != null -> "稼働中  残り ${formatTimer(remainingSeconds)}"
+                remainingSeconds != null -> "稼働中  残り ${TimerFormatter.formatMinutesSeconds(remainingSeconds)}"
                 else -> "稼働中  $hardwareReadout"
             }
             Text(
@@ -252,7 +267,8 @@ private fun PrimaryPowerControl(
 private fun IntensitySection(
     intensityPercent: Int,
     enabled: Boolean,
-    onIntensityChange: (Int) -> Unit
+    onIntensityChange: (Int) -> Unit,
+    onIntensityCommit: (Int) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -277,6 +293,7 @@ private fun IntensitySection(
         Slider(
             value = intensityPercent.toFloat(),
             onValueChange = { onIntensityChange(it.roundToInt()) },
+            onValueChangeFinished = { onIntensityCommit(intensityPercent) },
             valueRange = 0f..100f,
             enabled = enabled,
             colors = SliderDefaults.colors(
@@ -302,7 +319,10 @@ private fun IntensitySection(
                             color = if (selected) DesignTokens.AccentRose else DesignTokens.BorderHairline,
                             shape = RoundedCornerShape(12.dp)
                         )
-                        .clickable(enabled = enabled, role = Role.Button) { onIntensityChange(preset) }
+                        .clickable(enabled = enabled, role = Role.Button) {
+                            onIntensityChange(preset)
+                            onIntensityCommit(preset)
+                        }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -487,10 +507,4 @@ private fun autoStopDisplayName(option: AutoStopOption): String = when (option) 
     AutoStopOption.MINUTES_15 -> "15m"
     AutoStopOption.MINUTES_30 -> "30m"
     AutoStopOption.MINUTES_60 -> "60m"
-}
-
-private fun formatTimer(totalSeconds: Long): String {
-    val minutes = totalSeconds / 60L
-    val seconds = totalSeconds % 60L
-    return "%d:%02d".format(minutes, seconds)
 }
