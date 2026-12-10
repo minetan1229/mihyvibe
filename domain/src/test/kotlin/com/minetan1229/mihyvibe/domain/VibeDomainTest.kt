@@ -32,6 +32,16 @@ class AmplitudeMapperTest {
     }
 }
 
+class TimerFormatterTest {
+    @Test
+    fun formatsMinutesAndZeroPaddedSeconds() {
+        assertEquals("0:00", TimerFormatter.formatMinutesSeconds(0L))
+        assertEquals("0:05", TimerFormatter.formatMinutesSeconds(5L))
+        assertEquals("15:00", TimerFormatter.formatMinutesSeconds(900L))
+        assertEquals("0:00", TimerFormatter.formatMinutesSeconds(-3L))
+    }
+}
+
 class PatternGeneratorTest {
     @Test
     fun generatesAllFourModesWithValidChunks() {
