@@ -1,5 +1,6 @@
 package com.minetan1229.mihyvibe.domain
 
+import kotlin.math.roundToLong
 import kotlin.random.Random
 
 object PatternGenerator {
@@ -12,20 +13,26 @@ object PatternGenerator {
     private const val RANDOM_SEGMENTS = 6
     private const val RANDOM_MIN_MS = 180L
     private const val RANDOM_MAX_MS = 450L
+    private const val MIN_SEGMENT_MS = 40L
 
     fun generate(
         mode: VibeMode,
         intensityPercent: Int,
         capability: AmplitudeCapability,
-        random: Random = Random.Default
+        random: Random = Random.Default,
+        tempo: VibeTempo = VibeTempo.NORMAL
     ): VibeChunk {
         val baseAmplitude = AmplitudeMapper.toAndroidAmplitude(intensityPercent, capability)
         return when (mode) {
             VibeMode.CONTINUOUS -> generateContinuous(baseAmplitude)
-            VibeMode.PULSE -> generatePulse(baseAmplitude)
-            VibeMode.WAVE -> generateWave(baseAmplitude, capability)
-            VibeMode.RANDOM -> generateRandom(baseAmplitude, capability, random)
+            VibeMode.PULSE -> generatePulse(baseAmplitude, tempo)
+            VibeMode.WAVE -> generateWave(baseAmplitude, capability, tempo)
+            VibeMode.RANDOM -> generateRandom(baseAmplitude, capability, random, tempo)
         }
+    }
+
+    private fun scaleDuration(baseMs: Long, tempo: VibeTempo): Long {
+        return (baseMs * tempo.durationScale).roundToLong().coerceAtLeast(MIN_SEGMENT_MS)
     }
 
     private fun generateContinuous(baseAmplitude: Int): VibeChunk {
@@ -35,20 +42,27 @@ object PatternGenerator {
         )
     }
 
-    private fun generatePulse(baseAmplitude: Int): VibeChunk {
+    private fun generatePulse(baseAmplitude: Int, tempo: VibeTempo): VibeChunk {
+        val onMs = scaleDuration(PULSE_ON_MS, tempo)
+        val offMs = scaleDuration(PULSE_OFF_MS, tempo)
         val timings = LongArray(PULSE_CYCLES * 2)
         val amplitudes = IntArray(PULSE_CYCLES * 2)
         for (i in 0 until PULSE_CYCLES) {
-            timings[i * 2] = PULSE_ON_MS
+            timings[i * 2] = onMs
             amplitudes[i * 2] = baseAmplitude
-            timings[i * 2 + 1] = PULSE_OFF_MS
+            timings[i * 2 + 1] = offMs
             amplitudes[i * 2 + 1] = 0
         }
         return VibeChunk(timings, amplitudes)
     }
 
-    private fun generateWave(baseAmplitude: Int, capability: AmplitudeCapability): VibeChunk {
-        val timings = LongArray(WAVE_FACTORS.size) { WAVE_STEP_MS }
+    private fun generateWave(
+        baseAmplitude: Int,
+        capability: AmplitudeCapability,
+        tempo: VibeTempo
+    ): VibeChunk {
+        val stepMs = scaleDuration(WAVE_STEP_MS, tempo)
+        val timings = LongArray(WAVE_FACTORS.size) { stepMs }
         val amplitudes = IntArray(WAVE_FACTORS.size) { index ->
             if (capability == AmplitudeCapability.UNSUPPORTED) {
                 if (baseAmplitude == 0 || index == WAVE_FACTORS.lastIndex) 0 else AmplitudeMapper.DEFAULT_AMPLITUDE
@@ -62,10 +76,11 @@ object PatternGenerator {
     private fun generateRandom(
         baseAmplitude: Int,
         capability: AmplitudeCapability,
-        random: Random
+        random: Random,
+        tempo: VibeTempo
     ): VibeChunk {
         val timings = LongArray(RANDOM_SEGMENTS) {
-            random.nextLong(RANDOM_MIN_MS, RANDOM_MAX_MS + 1L)
+            scaleDuration(random.nextLong(RANDOM_MIN_MS, RANDOM_MAX_MS + 1L), tempo)
         }
         val amplitudes = IntArray(RANDOM_SEGMENTS) { index ->
             if (baseAmplitude == 0 || index % 2 == 1) {

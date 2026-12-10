@@ -2,6 +2,7 @@ package com.minetan1229.mihyvibe.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -75,6 +76,30 @@ class PatternGeneratorTest {
         )
         assertEquals(first, second)
     }
+
+    @Test
+    fun tempoScalesPulseDurationPredictably() {
+        val slow = PatternGenerator.generate(
+            mode = VibeMode.PULSE,
+            intensityPercent = 70,
+            capability = AmplitudeCapability.SUPPORTED,
+            tempo = VibeTempo.SLOW
+        )
+        val normal = PatternGenerator.generate(
+            mode = VibeMode.PULSE,
+            intensityPercent = 70,
+            capability = AmplitudeCapability.SUPPORTED,
+            tempo = VibeTempo.NORMAL
+        )
+        val fast = PatternGenerator.generate(
+            mode = VibeMode.PULSE,
+            intensityPercent = 70,
+            capability = AmplitudeCapability.SUPPORTED,
+            tempo = VibeTempo.FAST
+        )
+        assertTrue(slow.totalDurationMs > normal.totalDurationMs)
+        assertTrue(normal.totalDurationMs > fast.totalDurationMs)
+    }
 }
 
 class VibeEngineTest {
@@ -115,6 +140,10 @@ class VibeEngineTest {
         }
     }
 
+    private class FakeClock(var currentMs: Long = 10_000L) : MonotonicClock {
+        override fun nowMs(): Long = currentMs
+    }
+
     @Test
     fun startsInIdleAndLoopsIndefinitelyUntilStopped() {
         val output = FakeVibratorOutput()
@@ -133,11 +162,11 @@ class VibeEngineTest {
         engine.stop()
         assertFalse(engine.state.isRunning)
         assertTrue(output.cancelCount >= 1)
-        assertEquals(null, scheduler.pendingAction)
+        assertNull(scheduler.pendingAction)
     }
 
     @Test
-    fun liveIntensityAndModeChangesApplyImmediatelyWhileRunning() {
+    fun liveIntensityModeAndTempoChangesApplyImmediatelyWhileRunning() {
         val output = FakeVibratorOutput()
         val scheduler = FakeChunkScheduler()
         val engine = VibeEngine(output, scheduler)
@@ -147,14 +176,41 @@ class VibeEngineTest {
         assertEquals(255, output.played.last().amplitudes.first())
 
         engine.setMode(VibeMode.PULSE)
-        assertEquals(8, output.played.last().timingsMs.size)
+        val normalDuration = output.played.last().totalDurationMs
+        engine.setTempo(VibeTempo.FAST)
+        assertTrue(output.played.last().totalDurationMs < normalDuration)
 
         engine.setIntensity(0)
         assertTrue(engine.state.isRunning)
         assertTrue(output.cancelCount >= 1)
-        assertEquals(null, scheduler.pendingAction)
+        assertNull(scheduler.pendingAction)
 
         engine.setIntensity(50)
         assertEquals(127, output.played.last().amplitudes.first())
+    }
+
+    @Test
+    fun autoStopTimerStopsEngineAtDeadline() {
+        val output = FakeVibratorOutput()
+        val scheduler = FakeChunkScheduler()
+        val clock = FakeClock(1_000L)
+        val engine = VibeEngine(output, scheduler, clock = clock)
+
+        engine.setAutoStop(AutoStopOption.MINUTES_15)
+        engine.start()
+        assertTrue(engine.state.isRunning)
+        assertEquals(900L, engine.state.remainingSeconds)
+
+        clock.currentMs += 899_500L
+        scheduler.fireNext()
+        assertTrue(engine.state.isRunning)
+        assertEquals(1L, engine.state.remainingSeconds)
+        assertEquals(500L, scheduler.pendingDelayMs)
+
+        clock.currentMs += 500L
+        scheduler.fireNext()
+        assertFalse(engine.state.isRunning)
+        assertNull(engine.state.remainingSeconds)
+        assertTrue(output.cancelCount >= 1)
     }
 }

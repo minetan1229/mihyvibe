@@ -7,6 +7,19 @@ enum class VibeMode {
     RANDOM
 }
 
+enum class VibeTempo(val durationScale: Double) {
+    SLOW(1.4),
+    NORMAL(1.0),
+    FAST(0.65)
+}
+
+enum class AutoStopOption(val durationSeconds: Long?) {
+    UNLIMITED(null),
+    MINUTES_15(15L * 60L),
+    MINUTES_30(30L * 60L),
+    MINUTES_60(60L * 60L)
+}
+
 enum class AmplitudeCapability {
     SUPPORTED,
     UNSUPPORTED
@@ -16,11 +29,17 @@ data class VibeState(
     val isRunning: Boolean = false,
     val intensityPercent: Int = 70,
     val mode: VibeMode = VibeMode.CONTINUOUS,
+    val tempo: VibeTempo = VibeTempo.NORMAL,
+    val autoStop: AutoStopOption = AutoStopOption.UNLIMITED,
+    val remainingSeconds: Long? = null,
     val capability: AmplitudeCapability = AmplitudeCapability.SUPPORTED
 ) {
     init {
         require(intensityPercent in 0..100) {
             "intensityPercent must be within 0..100, got $intensityPercent"
+        }
+        require(remainingSeconds == null || remainingSeconds >= 0L) {
+            "remainingSeconds must be null or non-negative, got $remainingSeconds"
         }
     }
 }
