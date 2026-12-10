@@ -1,0 +1,316 @@
+package com.minetan1229.mihyvibe.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.minetan1229.mihyvibe.domain.AmplitudeCapability
+import com.minetan1229.mihyvibe.domain.AmplitudeMapper
+import com.minetan1229.mihyvibe.domain.VibeMode
+import com.minetan1229.mihyvibe.domain.VibeState
+import com.minetan1229.mihyvibe.ui.theme.DesignTokens
+import kotlin.math.roundToInt
+
+private val INTENSITY_PRESETS = listOf(25, 50, 75, 100)
+
+@Composable
+fun MainScreen(
+    state: VibeState,
+    onToggle: () -> Unit,
+    onIntensityChange: (Int) -> Unit,
+    onModeSelect: (VibeMode) -> Unit
+) {
+    val mappedAmplitude = AmplitudeMapper.toAndroidAmplitude(state.intensityPercent, state.capability)
+    val hardwareReadout = when (state.capability) {
+        AmplitudeCapability.SUPPORTED -> "$mappedAmplitude / 255"
+        AmplitudeCapability.UNSUPPORTED -> "ON / OFF"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DesignTokens.Canvas)
+            .safeDrawingPadding()
+            .padding(DesignTokens.ScreenPadding),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        HeaderRow(
+            isRunning = state.isRunning,
+            hardwareReadout = hardwareReadout
+        )
+
+        if (state.capability == AmplitudeCapability.UNSUPPORTED) {
+            UnsupportedAmplitudeBanner()
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            PrimaryPowerControl(
+                isRunning = state.isRunning,
+                intensityPercent = state.intensityPercent,
+                onToggle = onToggle
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.SectionGap)) {
+            IntensitySection(
+                intensityPercent = state.intensityPercent,
+                enabled = state.capability == AmplitudeCapability.SUPPORTED,
+                onIntensityChange = onIntensityChange
+            )
+            ModeSelector(
+                selected = state.mode,
+                onSelect = onModeSelect
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeaderRow(
+    isRunning: Boolean,
+    hardwareReadout: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Text(
+            text = "mihyvibe",
+            color = DesignTokens.InkPrimary,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = if (isRunning) "稼働中" else "停止中",
+                color = if (isRunning) DesignTokens.AccentRose else DesignTokens.InkSecondary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = hardwareReadout,
+                color = DesignTokens.InkSecondary,
+                fontSize = 12.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnsupportedAmplitudeBanner() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .clip(RoundedCornerShape(DesignTokens.ControlRadius))
+            .background(DesignTokens.WarningSurface)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = "この端末は強度調整に非対応のため、ON / OFF 動作で稼働します。",
+            color = DesignTokens.WarningInk,
+            fontSize = 13.sp,
+            lineHeight = 18.sp
+        )
+    }
+}
+
+@Composable
+private fun PrimaryPowerControl(
+    isRunning: Boolean,
+    intensityPercent: Int,
+    onToggle: () -> Unit
+) {
+    val containerColor = if (isRunning) DesignTokens.AccentRose else DesignTokens.SurfaceMuted
+    val contentColor = if (isRunning) DesignTokens.AccentOnRose else DesignTokens.InkPrimary
+    val border = if (isRunning) null else BorderStroke(DesignTokens.HairlineWidth, DesignTokens.BorderHairline)
+    val label = if (isRunning) "停止" else "開始"
+
+    Surface(
+        modifier = Modifier
+            .size(DesignTokens.PrimaryButtonSize)
+            .semantics { contentDescription = label },
+        shape = CircleShape,
+        color = containerColor,
+        border = border,
+        onClick = onToggle
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = label,
+                color = contentColor,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "$intensityPercent%",
+                color = contentColor.copy(alpha = 0.85f),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun IntensitySection(
+    intensityPercent: Int,
+    enabled: Boolean,
+    onIntensityChange: (Int) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Text(
+                text = "強さ",
+                color = DesignTokens.InkSecondary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = "$intensityPercent%",
+                color = DesignTokens.InkPrimary,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        Slider(
+            value = intensityPercent.toFloat(),
+            onValueChange = { onIntensityChange(it.roundToInt()) },
+            valueRange = 0f..100f,
+            enabled = enabled,
+            colors = SliderDefaults.colors(
+                thumbColor = DesignTokens.AccentRose,
+                activeTrackColor = DesignTokens.AccentRose,
+                inactiveTrackColor = DesignTokens.SliderTrackInactive
+            )
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            INTENSITY_PRESETS.forEach { preset ->
+                val selected = intensityPercent == preset
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) DesignTokens.AccentRose else DesignTokens.SurfaceMuted)
+                        .border(
+                            width = DesignTokens.HairlineWidth,
+                            color = if (selected) DesignTokens.AccentRose else DesignTokens.BorderHairline,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable(enabled = enabled, role = Role.Button) { onIntensityChange(preset) }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$preset%",
+                        color = if (selected) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeSelector(
+    selected: VibeMode,
+    onSelect: (VibeMode) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "パターン",
+            color = DesignTokens.InkSecondary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(DesignTokens.ControlRadius))
+                .background(DesignTokens.SurfaceMuted)
+                .border(
+                    width = DesignTokens.HairlineWidth,
+                    color = DesignTokens.BorderHairline,
+                    shape = RoundedCornerShape(DesignTokens.ControlRadius)
+                )
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            VibeMode.entries.forEach { mode ->
+                val isSelected = mode == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) DesignTokens.AccentRose else DesignTokens.SurfaceMuted)
+                        .clickable(role = Role.Tab) { onSelect(mode) }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = modeDisplayName(mode),
+                        color = if (isSelected) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun modeDisplayName(mode: VibeMode): String = when (mode) {
+    VibeMode.CONTINUOUS -> "連続"
+    VibeMode.PULSE -> "パルス"
+    VibeMode.WAVE -> "波"
+    VibeMode.RANDOM -> "ランダム"
+}
