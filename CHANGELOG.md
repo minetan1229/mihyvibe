@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.5 (2026-12-11)
+
+- **Minimal Heart & Ripple App Icon**: Removed the clock-like dial ticks from the app icon in favor of a mathematically symmetric rose heart centered inside twin concentric blush ripple rings.
+
 ## v0.3.4 (2026-12-11)
 
 - **Precision Swiss Dial App Icon**: Replaced the launcher and README icons with a mathematically aligned 24-tick Swiss-minimal blush dial icon featuring uniform stroke weights, exact radial alignment, and clean Adaptive Icon safe-zone spacing.
