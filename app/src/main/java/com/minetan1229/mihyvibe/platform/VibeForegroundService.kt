@@ -68,52 +68,69 @@ class VibeForegroundService : Service() {
     private lateinit var engine: VibeEngine
     private var wakeLock: PowerManager.WakeLock? = null
     private var isStoppingSelf = false
+    private var wasRunning = false
 
     override fun onCreate() {
         super.onCreate()
         vibratorAdapter = AndroidVibratorAdapter(this)
         val capability = vibratorAdapter.detectCapability()
         VibeStateHolder.syncCapability(capability)
+        val initial = VibeStateHolder.state.value.copy(
+            isRunning = false,
+            remainingSeconds = null,
+            capability = capability
+        )
+        // WHY: Inject initialState directly so onCreate never triggers premature stopSelf before startForeground.
         engine = VibeEngine(
             vibratorOutput = vibratorAdapter,
             scheduler = MainLooperChunkScheduler(onBeforeDispatch = { renewWakeLockLease() }),
             initialCapability = capability,
+            initialState = initial,
             onStateChanged = { next ->
+                val transitionedToStopped = wasRunning && !next.isRunning
+                wasRunning = next.isRunning
                 VibeStateHolder.update(next)
                 if (next.isRunning) {
                     updateNotification(next)
-                } else if (!isStoppingSelf) {
-                    // WHY: Release wake lock and foreground notification immediately when auto-stop timer fires.
+                } else if (transitionedToStopped && !isStoppingSelf) {
+                    // WHY: Release wake lock and foreground notification only when auto-stop ends an active session.
                     finishForegroundSession()
                 }
             }
         )
-        val current = VibeStateHolder.state.value
-        engine.setIntensity(current.intensityPercent)
-        engine.setMode(current.mode)
-        engine.setTempo(current.tempo)
-        engine.setAutoStop(current.autoStop)
         ensureNotificationChannel()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                intent.getIntExtra(EXTRA_INTENSITY, -1).takeIf { it in 0..100 }?.let {
-                    engine.setIntensity(it)
-                }
-                intent.getStringExtra(EXTRA_MODE)?.let { name ->
-                    VibeMode.entries.firstOrNull { it.name == name }?.let { engine.setMode(it) }
-                }
-                intent.getStringExtra(EXTRA_TEMPO)?.let { name ->
-                    VibeTempo.entries.firstOrNull { it.name == name }?.let { engine.setTempo(it) }
-                }
-                intent.getStringExtra(EXTRA_AUTO_STOP)?.let { name ->
-                    AutoStopOption.entries.firstOrNull { it.name == name }?.let { engine.setAutoStop(it) }
-                }
                 isStoppingSelf = false
-                promoteToForeground(engine.state.copy(isRunning = true))
+                val targetIntensity = intent.getIntExtra(EXTRA_INTENSITY, engine.state.intensityPercent)
+                val targetMode = intent.getStringExtra(EXTRA_MODE)?.let { name ->
+                    VibeMode.entries.firstOrNull { it.name == name }
+                } ?: engine.state.mode
+                val targetTempo = intent.getStringExtra(EXTRA_TEMPO)?.let { name ->
+                    VibeTempo.entries.firstOrNull { it.name == name }
+                } ?: engine.state.tempo
+                val targetAutoStop = intent.getStringExtra(EXTRA_AUTO_STOP)?.let { name ->
+                    AutoStopOption.entries.firstOrNull { it.name == name }
+                } ?: engine.state.autoStop
+
+                // WHY: Call startForeground immediately to satisfy Android 12+ foreground service start SLA.
+                promoteToForeground(
+                    engine.state.copy(
+                        isRunning = true,
+                        intensityPercent = targetIntensity.coerceIn(0, 100),
+                        mode = targetMode,
+                        tempo = targetTempo,
+                        autoStop = targetAutoStop
+                    )
+                )
                 renewWakeLockLease()
+                engine.setIntensity(targetIntensity)
+                engine.setMode(targetMode)
+                engine.setTempo(targetTempo)
+                engine.setAutoStop(targetAutoStop)
                 engine.start()
             }
             ACTION_SET_INTENSITY -> {
@@ -141,6 +158,7 @@ class VibeForegroundService : Service() {
 
     override fun onDestroy() {
         isStoppingSelf = true
+        wasRunning = false
         engine.stop()
         releaseWakeLock()
         super.onDestroy()
@@ -150,6 +168,7 @@ class VibeForegroundService : Service() {
 
     private fun stopVibrationAndSelf() {
         isStoppingSelf = true
+        wasRunning = false
         engine.stop()
         finishForegroundSession()
     }
@@ -227,7 +246,7 @@ class VibeForegroundService : Service() {
                 wakeLock = this
             }
         }
-        // WHY: Bounded lease renewed on every chunk avoids Lint WakelockTimeout and prevents indefinite drain on crash.
+        // WHY: Bounded lease renewed on every watchdog tick avoids Lint WakelockTimeout and prevents drain on crash.
         lock.acquire(WAKE_LOCK_LEASE_MS)
     }
 

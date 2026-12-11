@@ -23,7 +23,11 @@ class AndroidVibratorAdapter(context: Context) : VibratorOutput {
 
     override fun play(chunk: VibeChunk) {
         if (!vibrator.hasVibrator()) return
-        val effect = VibrationEffect.createWaveform(chunk.timingsMs, chunk.amplitudes, -1)
+        val effect = VibrationEffect.createWaveform(
+            chunk.timingsMs,
+            chunk.amplitudes,
+            chunk.repeatIndex
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // WHY: USAGE_MEDIA preserves intentional continuous haptics across standard notification rules.
             val attributes = VibrationAttributes.Builder()
