@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.4 (2026-12-11)
+
+- **Precision Swiss Dial App Icon**: Replaced the launcher and README icons with a mathematically aligned 24-tick Swiss-minimal blush dial icon featuring uniform stroke weights, exact radial alignment, and clean Adaptive Icon safe-zone spacing.
+
 ## v0.3.3 (2026-12-11)
 
 - **Redesigned App Icon**: Replaced the thin-line dial launcher icon with a bold, sculpted rose-blush heart-wave icon sized cleanly for Android Adaptive Icon safe zones, legacy mipmaps, and README.
