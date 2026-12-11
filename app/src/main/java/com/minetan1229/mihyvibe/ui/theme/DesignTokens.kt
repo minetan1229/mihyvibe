@@ -1,10 +1,12 @@
 package com.minetan1229.mihyvibe.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minetan1229.mihyvibe.R
@@ -28,126 +30,170 @@ object DesignTokens {
     val WarningSurface = Color(0xFFFBEAE2)
     val WarningInk = Color(0xFF7A341E)
 
-    val DisplayFontFamily = FontFamily(
-        Font(R.font.space_grotesk_semibold, FontWeight.SemiBold)
+    // WHY: IBM Plex Sans JP unifies Latin, tabular numerals, and Japanese geometry to eliminate CJK fallback mismatch.
+    val UiFontFamily = FontFamily(
+        Font(R.font.ibm_plex_sans_jp_medium, FontWeight.Medium),
+        Font(R.font.ibm_plex_sans_jp_semibold, FontWeight.SemiBold),
+        Font(R.font.ibm_plex_sans_jp_bold, FontWeight.Bold)
     )
 
-    val BodyFontFamily = FontFamily(
-        Font(R.font.zen_kaku_medium, FontWeight.Medium),
-        Font(R.font.zen_kaku_bold, FontWeight.Bold)
+    // WHY: Disabling legacy Android CJK font padding and trimming line height centers Japanese glyphs cleanly in controls.
+    private val FlatPlatformStyle = PlatformTextStyle(includeFontPadding = false)
+    private val CenteredLineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.Both
     )
 
     val BrandTitleStyle = TextStyle(
-        fontFamily = DisplayFontFamily,
+        fontFamily = UiFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 28.sp,
-        letterSpacing = (-0.4).sp
+        fontSize = 23.sp,
+        lineHeight = 27.sp,
+        letterSpacing = (-0.3).sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
     )
 
     val SplashTitleStyle = TextStyle(
-        fontFamily = DisplayFontFamily,
+        fontFamily = UiFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.6).sp
+        fontSize = 33.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.5).sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
     )
 
     val AuthorCreditStyle = TextStyle(
-        fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.8.sp
+        letterSpacing = 0.6.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
     )
 
     val AuthorFooterStyle = TextStyle(
-        fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.Medium,
         fontSize = 10.sp,
         lineHeight = 13.sp,
-        letterSpacing = 0.6.sp
+        letterSpacing = 0.5.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
     )
 
     val StatusStyle = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    )
-
-    val ChipLabelStyle = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    )
-
-    val BannerBodyStyle = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 18.sp
-    )
-
-    val OrbActionStyle = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp
-    )
-
-    val OrbMetaStyle = TextStyle(
-        fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.4.sp,
-        fontFeatureSettings = "tnum"
-    )
-
-    val SectionLabelStyle = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    )
-
-    val NumericReadoutStyle = TextStyle(
-        fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 28.sp,
-        fontFeatureSettings = "tnum"
-    )
-
-    val PresetLabelStyle = TextStyle(
-        fontFamily = DisplayFontFamily,
+        fontFamily = UiFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        fontFeatureSettings = "tnum"
+        letterSpacing = 0.2.sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
+    )
+
+    val ChipLabelStyle = TextStyle(
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.2.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
+    )
+
+    val BannerBodyStyle = TextStyle(
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.15.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
+    )
+
+    val OrbActionStyle = TextStyle(
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 26.sp,
+        lineHeight = 30.sp,
+        letterSpacing = 0.4.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
+    )
+
+    val OrbMetaStyle = TextStyle(
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.3.sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
+    )
+
+    val SectionLabelStyle = TextStyle(
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.25.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
+    )
+
+    val NumericReadoutStyle = TextStyle(
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 24.sp,
+        lineHeight = 28.sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
+    )
+
+    val PresetLabelStyle = TextStyle(
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontFeatureSettings = "tnum",
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
     )
 
     val SegmentLabelStyle = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = UiFontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
-        lineHeight = 16.sp
+        lineHeight = 16.sp,
+        letterSpacing = 0.2.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
     )
 
     val CompactSegmentLabelStyle = TextStyle(
-        fontFamily = BodyFontFamily,
+        fontFamily = UiFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
-        lineHeight = 15.sp
+        lineHeight = 15.sp,
+        letterSpacing = 0.15.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
     )
 
     val LockHintStyle = TextStyle(
-        fontFamily = BodyFontFamily,
+        fontFamily = UiFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
-        lineHeight = 16.sp
+        lineHeight = 16.sp,
+        letterSpacing = 0.2.sp,
+        platformStyle = FlatPlatformStyle,
+        lineHeightStyle = CenteredLineHeightStyle
     )
 
     val ScreenPadding = 20.dp
