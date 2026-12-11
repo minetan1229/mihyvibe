@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 (2026-12-11)
+
+- **Red-Thread Heart Startup Motion**: Added `StartupMotionOverlay` where two crimson threads enter symmetrically from the left and right edges to weave a heart at the center, revealing the `mihyvibe` title and subtle `by minetan1229` credit before fading into the main dial (tap-to-skip supported).
+- **Discreet Author Credits**: Added understated `by minetan1229` attribution across the startup overlay, main screen footer, foreground notification subtext, README, and generated artwork.
+- **README Artwork Refresh**: Replaced `docs/assets/hero-banner.jpg` with a full-bleed Swiss-editorial hero banner without empty whitespace and added `docs/assets/modes-overview.jpg` illustrating all 4 vibration waveforms.
+
 ## v0.3.0 (2026-12-11)
 
 - **Full-Gain Haptics & Perceptual Gamma**: Switched `AndroidVibratorAdapter` to `VibrationAttributes.USAGE_ALARM` (API 33+) and `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION` (API 26–32) to bypass OS media/touch attenuation. Applied `PERCEPTUAL_GAMMA = 0.55` in `AmplitudeMapper` with `.roundToInt()` scaling, and boosted `PULSE` (`420ms` ON / `160ms` OFF) and `RANDOM` (`200–480ms`, `0.55` amplitude floor, `MIN_SEGMENT_MS = 30ms`).
