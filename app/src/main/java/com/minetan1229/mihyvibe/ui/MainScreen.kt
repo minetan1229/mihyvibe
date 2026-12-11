@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -38,7 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -46,9 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.minetan1229.mihyvibe.R
 import com.minetan1229.mihyvibe.domain.AmplitudeCapability
 import com.minetan1229.mihyvibe.domain.AmplitudeMapper
@@ -64,6 +63,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val INTENSITY_PRESETS = listOf(25, 50, 75, 100)
+private const val DIAL_TICK_COUNT = 48
 
 @Composable
 fun MainScreen(
@@ -83,7 +83,11 @@ fun MainScreen(
         AmplitudeCapability.UNSUPPORTED -> "ON / OFF"
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DesignTokens.Canvas)
+    ) {
         Image(
             painter = painterResource(id = R.drawable.bg_blush_silk),
             contentDescription = null,
@@ -100,7 +104,7 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(DesignTokens.ScreenPadding),
+                .padding(horizontal = DesignTokens.ScreenPadding, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             HeaderRow(
@@ -110,6 +114,12 @@ fun MainScreen(
                 isLocked = isLocked,
                 onToggleLock = { isLocked = !isLocked },
                 onOpenBatterySettings = onOpenBatterySettings
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(top = 12.dp),
+                thickness = DesignTokens.HairlineWidth,
+                color = DesignTokens.BorderHairline
             )
 
             if (state.capability == AmplitudeCapability.UNSUPPORTED) {
@@ -124,9 +134,9 @@ fun MainScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    InteractiveVibeOrb(
+                    InteractiveVibeDial(
                         state = state,
                         enabled = !isLocked,
                         onToggle = onToggle
@@ -135,40 +145,42 @@ fun MainScreen(
                         Text(
                             text = "右上の「ロック中」をタップして解除",
                             color = DesignTokens.InkSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                            style = DesignTokens.LockHintStyle
                         )
                     }
                 }
             }
 
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(DesignTokens.ControlRadius))
-                    .background(DesignTokens.SurfaceGlass)
-                    .border(
-                        width = DesignTokens.HairlineWidth,
-                        color = DesignTokens.BorderGlass,
-                        shape = RoundedCornerShape(DesignTokens.ControlRadius)
-                    )
-                    .padding(DesignTokens.PanelPadding),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.SectionSpacing)
             ) {
+                HorizontalDivider(
+                    thickness = DesignTokens.HairlineWidth,
+                    color = DesignTokens.BorderHairline
+                )
                 IntensitySection(
                     intensityPercent = state.intensityPercent,
                     enabled = !isLocked && state.capability == AmplitudeCapability.SUPPORTED,
                     onIntensityChange = onIntensityChange,
                     onIntensityCommit = onIntensityCommit
                 )
+                HorizontalDivider(
+                    thickness = DesignTokens.HairlineWidth,
+                    color = DesignTokens.BorderHairline
+                )
                 ModeSelector(
                     selected = state.mode,
                     enabled = !isLocked,
                     onSelect = onModeSelect
                 )
+                HorizontalDivider(
+                    thickness = DesignTokens.HairlineWidth,
+                    color = DesignTokens.BorderHairline
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
                         TempoSelector(
@@ -204,12 +216,11 @@ private fun HeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = "mihyvibe",
                 color = DesignTokens.InkPrimary,
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold
+                style = DesignTokens.BrandTitleStyle
             )
             val statusText = when {
                 !isRunning -> "待機中  $hardwareReadout"
@@ -219,8 +230,7 @@ private fun HeaderRow(
             Text(
                 text = statusText,
                 color = if (isRunning) DesignTokens.AccentRose else DesignTokens.InkSecondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+                style = DesignTokens.StatusStyle
             )
         }
 
@@ -247,21 +257,20 @@ private fun HeaderChip(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (active) DesignTokens.AccentRose else DesignTokens.SurfaceGlass)
+            .clip(RoundedCornerShape(DesignTokens.ChipRadius))
+            .background(if (active) DesignTokens.AccentRose else DesignTokens.Surface)
             .border(
                 width = DesignTokens.HairlineWidth,
-                color = if (active) DesignTokens.AccentRose else DesignTokens.BorderGlass,
-                shape = RoundedCornerShape(14.dp)
+                color = if (active) DesignTokens.AccentRose else DesignTokens.BorderHairline,
+                shape = RoundedCornerShape(DesignTokens.ChipRadius)
             )
             .clickable(role = Role.Button) { onClick() }
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
         Text(
             text = label,
             color = if (active) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
+            style = DesignTokens.ChipLabelStyle
         )
     }
 }
@@ -272,29 +281,33 @@ private fun UnsupportedAmplitudeBanner() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(DesignTokens.ChipRadius))
             .background(DesignTokens.WarningSurface)
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .border(
+                width = DesignTokens.HairlineWidth,
+                color = DesignTokens.BorderHairline,
+                shape = RoundedCornerShape(DesignTokens.ChipRadius)
+            )
+            .padding(horizontal = 12.dp, vertical = 9.dp)
     ) {
         Text(
             text = "この端末は強度調整に非対応のため、ON / OFF 動作で稼働します。",
             color = DesignTokens.WarningInk,
-            fontSize = 12.sp,
-            lineHeight = 17.sp
+            style = DesignTokens.BannerBodyStyle
         )
     }
 }
 
 @Composable
-private fun InteractiveVibeOrb(
+private fun InteractiveVibeDial(
     state: VibeState,
     enabled: Boolean,
     onToggle: () -> Unit
 ) {
     val cycleDurationMs = when (state.tempo) {
-        VibeTempo.SLOW -> 2600
-        VibeTempo.NORMAL -> 1800
-        VibeTempo.FAST -> 1100
+        VibeTempo.SLOW -> 2800
+        VibeTempo.NORMAL -> 2120
+        VibeTempo.FAST -> 1380
     }
     val infiniteTransition = rememberInfiniteTransition(label = "vibe_visualizer")
     val phase by infiniteTransition.animateFloat(
@@ -309,8 +322,14 @@ private fun InteractiveVibeOrb(
 
     val intensityFactor = if (state.isRunning) (state.intensityPercent / 100f).coerceIn(0.05f, 1f) else 0f
     val pulseScale = if (state.isRunning && state.intensityPercent > 0) {
-        val wave = sin(phase * 2f * PI.toFloat())
-        1f + (0.018f + 0.045f * intensityFactor) * wave
+        if (state.mode == VibeMode.WAVE) {
+            val sine = sin(PI.toFloat() * phase)
+            val breath = sine * sine
+            1f + (0.012f + 0.036f * intensityFactor) * breath
+        } else {
+            val wave = sin(phase * 2f * PI.toFloat())
+            1f + (0.012f + 0.032f * intensityFactor) * wave
+        }
     } else {
         1f
     }
@@ -321,29 +340,53 @@ private fun InteractiveVibeOrb(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
-            val baseRadius = (DesignTokens.PrimaryButtonSize.toPx() / 2f)
-            val maxRadius = size.minDimension / 2f
+            val baseRadius = DesignTokens.PrimaryButtonSize.toPx() / 2f
+            val outerTickRadius = size.minDimension / 2f - 2.dp.toPx()
+            val majorTickLen = 10.dp.toPx()
+            val minorTickLen = 5.5.dp.toPx()
+            val dialInnerRadius = outerTickRadius - majorTickLen - 4.dp.toPx()
+
+            val activeTicks = ((state.intensityPercent / 100f) * DIAL_TICK_COUNT).roundToInt()
+            for (i in 0 until DIAL_TICK_COUNT) {
+                val angle = -PI.toFloat() / 2f + (i.toFloat() / DIAL_TICK_COUNT) * 2f * PI.toFloat()
+                val isMajor = i % 4 == 0
+                val tickLen = if (isMajor) majorTickLen else minorTickLen
+                val startR = outerTickRadius - tickLen
+                val tickColor = when {
+                    i < activeTicks && state.isRunning -> DesignTokens.AccentRose
+                    i < activeTicks -> DesignTokens.AccentRoseSoft
+                    else -> DesignTokens.BorderHairline
+                }
+                val strokeWidth = if (isMajor) 1.5.dp.toPx() else 1.dp.toPx()
+                drawLine(
+                    color = tickColor,
+                    start = Offset(center.x + cos(angle) * startR, center.y + sin(angle) * startR),
+                    end = Offset(center.x + cos(angle) * outerTickRadius, center.y + sin(angle) * outerTickRadius),
+                    strokeWidth = strokeWidth,
+                    cap = StrokeCap.Butt
+                )
+            }
 
             if (!state.isRunning || state.intensityPercent == 0) {
-                val idleRadius = baseRadius + 14.dp.toPx() + 4.dp.toPx() * sin(phase * 2f * PI.toFloat())
                 drawCircle(
-                    color = DesignTokens.AccentRoseGlow.copy(alpha = 0.25f),
-                    radius = idleRadius,
+                    color = DesignTokens.BorderHairline,
+                    radius = baseRadius + 10.dp.toPx(),
                     center = center,
-                    style = Stroke(width = 1.5.dp.toPx())
+                    style = Stroke(width = 1.dp.toPx())
                 )
             } else {
+                val ringSpan = (dialInnerRadius - baseRadius - 4.dp.toPx()).coerceAtLeast(10.dp.toPx())
                 when (state.mode) {
                     VibeMode.CONTINUOUS -> {
                         for (ring in 0 until 3) {
                             val progress = (phase + ring / 3f) % 1f
-                            val radius = baseRadius + (maxRadius - baseRadius) * progress
+                            val radius = baseRadius + ringSpan * progress
                             val alpha = (1f - progress) * (0.25f + 0.55f * intensityFactor)
                             drawCircle(
                                 color = DesignTokens.AccentRose.copy(alpha = alpha),
                                 radius = radius,
                                 center = center,
-                                style = Stroke(width = (2f + 2.5f * intensityFactor).dp.toPx())
+                                style = Stroke(width = (1.5f + 1.5f * intensityFactor).dp.toPx())
                             )
                         }
                     }
@@ -351,34 +394,34 @@ private fun InteractiveVibeOrb(
                         for (ring in 0 until 2) {
                             val raw = (phase * 2f + ring * 0.5f) % 1f
                             val eased = 1f - (1f - raw) * (1f - raw)
-                            val radius = baseRadius + (maxRadius - baseRadius) * eased
+                            val radius = baseRadius + ringSpan * eased
                             val alpha = (1f - raw) * (0.35f + 0.55f * intensityFactor)
                             drawCircle(
                                 color = DesignTokens.AccentRose.copy(alpha = alpha),
                                 radius = radius,
                                 center = center,
-                                style = Stroke(width = (3.5f * (1f - raw * 0.5f)).dp.toPx())
+                                style = Stroke(width = (2.5f * (1f - raw * 0.45f)).dp.toPx())
                             )
                         }
                     }
                     VibeMode.WAVE -> {
-                        val path = Path()
-                        val points = 72
-                        val waveAmp = (6f + 16f * intensityFactor).dp.toPx()
-                        val ringRadius = baseRadius + (maxRadius - baseRadius) * 0.48f
-                        for (i in 0..points) {
-                            val angle = (i.toFloat() / points) * 2f * PI.toFloat()
-                            val ripple = sin(angle * 6f + phase * 2f * PI.toFloat()) * waveAmp
-                            val r = ringRadius + ripple
-                            val x = center.x + cos(angle) * r
-                            val y = center.y + sin(angle) * r
-                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                        }
-                        path.close()
-                        drawPath(
-                            path = path,
-                            color = DesignTokens.AccentRose.copy(alpha = 0.35f + 0.45f * intensityFactor),
-                            style = Stroke(width = 2.5.dp.toPx())
+                        // WHY: Dual concentric rings synchronized to sin^2(PI * phase) match the 40-step breathing waveform.
+                        val sine = sin(PI.toFloat() * phase)
+                        val breath = sine * sine
+                        val scale = 0.35f + 0.65f * intensityFactor
+                        val outerRadius = baseRadius + ringSpan * (0.24f + 0.72f * breath * scale)
+                        val innerRadius = baseRadius + ringSpan * (0.12f + 0.44f * breath * scale)
+                        drawCircle(
+                            color = DesignTokens.AccentRose.copy(alpha = 0.24f + 0.60f * breath * intensityFactor),
+                            radius = outerRadius,
+                            center = center,
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                        drawCircle(
+                            color = DesignTokens.AccentRoseSoft.copy(alpha = 0.28f + 0.52f * breath),
+                            radius = innerRadius,
+                            center = center,
+                            style = Stroke(width = 1.25.dp.toPx())
                         )
                     }
                     VibeMode.RANDOM -> {
@@ -386,12 +429,12 @@ private fun InteractiveVibeOrb(
                         for (i in 0 until particleCount) {
                             val seedAngle = (i.toFloat() / particleCount) * 2f * PI.toFloat()
                             val p = (phase + (i * 0.17f)) % 1f
-                            val angle = seedAngle + sin(phase * 2f * PI.toFloat() + i) * 0.35f
-                            val r = baseRadius + (maxRadius - baseRadius) * p
+                            val angle = seedAngle + sin(phase * 2f * PI.toFloat() + i) * 0.25f
+                            val r = baseRadius + ringSpan * p
                             val px = center.x + cos(angle) * r
                             val py = center.y + sin(angle) * r
-                            val dotRadius = (2.5f + 4.5f * intensityFactor * (1f - p)).dp.toPx()
-                            val dotColor = if (i % 2 == 0) DesignTokens.AccentRose else DesignTokens.AccentPearl
+                            val dotRadius = (2f + 3f * intensityFactor * (1f - p)).dp.toPx()
+                            val dotColor = if (i % 2 == 0) DesignTokens.AccentRose else DesignTokens.AccentRoseSoft
                             drawCircle(
                                 color = dotColor.copy(alpha = (1f - p) * 0.85f),
                                 radius = dotRadius,
@@ -413,12 +456,12 @@ private fun InteractiveVibeOrb(
                 }
                 .semantics { contentDescription = label },
             shape = CircleShape,
-            color = DesignTokens.SurfaceGlass,
+            color = DesignTokens.Surface,
             border = BorderStroke(
-                width = if (state.isRunning) 2.5.dp else 1.5.dp,
-                color = if (state.isRunning) DesignTokens.AccentRose else DesignTokens.BorderGlass
+                width = if (state.isRunning) 2.dp else DesignTokens.HairlineWidth,
+                color = if (state.isRunning) DesignTokens.AccentRose else DesignTokens.BorderHairline
             ),
-            shadowElevation = if (state.isRunning) 10.dp else 4.dp,
+            shadowElevation = 0.dp,
             enabled = enabled,
             onClick = onToggle
         ) {
@@ -444,15 +487,13 @@ private fun InteractiveVibeOrb(
                     Text(
                         text = label,
                         color = DesignTokens.AccentOnRose,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold
+                        style = DesignTokens.OrbActionStyle
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${modeDisplayName(state.mode)}・${state.intensityPercent}%",
+                        text = "${modeDisplayName(state.mode)}  ${state.intensityPercent}%",
                         color = DesignTokens.AccentOnRose.copy(alpha = 0.92f),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
+                        style = DesignTokens.OrbMetaStyle
                     )
                 }
             }
@@ -476,14 +517,12 @@ private fun IntensitySection(
             Text(
                 text = "強さ",
                 color = DesignTokens.InkSecondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
+                style = DesignTokens.SectionLabelStyle
             )
             Text(
                 text = "$intensityPercent%",
                 color = DesignTokens.InkPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
+                style = DesignTokens.NumericReadoutStyle
             )
         }
 
@@ -509,12 +548,12 @@ private fun IntensitySection(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) DesignTokens.AccentRose else DesignTokens.SurfaceMuted)
+                        .clip(RoundedCornerShape(DesignTokens.ChipRadius))
+                        .background(if (selected) DesignTokens.AccentRose else DesignTokens.Surface)
                         .border(
                             width = DesignTokens.HairlineWidth,
                             color = if (selected) DesignTokens.AccentRose else DesignTokens.BorderHairline,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(DesignTokens.ChipRadius)
                         )
                         .clickable(enabled = enabled, role = Role.Button) {
                             onIntensityChange(preset)
@@ -526,8 +565,7 @@ private fun IntensitySection(
                     Text(
                         text = "$preset%",
                         color = if (selected) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        style = DesignTokens.PresetLabelStyle
                     )
                 }
             }
@@ -545,29 +583,24 @@ private fun ModeSelector(
         Text(
             text = "パターン",
             color = DesignTokens.InkSecondary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium
+            style = DesignTokens.SectionLabelStyle
         )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(DesignTokens.SurfaceMuted)
-                .border(
-                    width = DesignTokens.HairlineWidth,
-                    color = DesignTokens.BorderHairline,
-                    shape = RoundedCornerShape(14.dp)
-                )
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             VibeMode.entries.forEach { mode ->
                 val isSelected = mode == selected
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (isSelected) DesignTokens.AccentRose else DesignTokens.SurfaceMuted)
+                        .clip(RoundedCornerShape(DesignTokens.ControlRadius))
+                        .background(if (isSelected) DesignTokens.AccentRose else DesignTokens.Surface)
+                        .border(
+                            width = DesignTokens.HairlineWidth,
+                            color = if (isSelected) DesignTokens.AccentRose else DesignTokens.BorderHairline,
+                            shape = RoundedCornerShape(DesignTokens.ControlRadius)
+                        )
                         .clickable(enabled = enabled, role = Role.Tab) { onSelect(mode) }
                         .padding(vertical = 9.dp),
                     contentAlignment = Alignment.Center
@@ -575,8 +608,7 @@ private fun ModeSelector(
                     Text(
                         text = modeDisplayName(mode),
                         color = if (isSelected) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        style = DesignTokens.SegmentLabelStyle
                     )
                 }
             }
@@ -594,29 +626,24 @@ private fun TempoSelector(
         Text(
             text = "リズム速度",
             color = DesignTokens.InkSecondary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
+            style = DesignTokens.SectionLabelStyle
         )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(DesignTokens.SurfaceMuted)
-                .border(
-                    width = DesignTokens.HairlineWidth,
-                    color = DesignTokens.BorderHairline,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             VibeTempo.entries.forEach { tempo ->
                 val isSelected = tempo == selected
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (isSelected && enabled) DesignTokens.AccentRose else DesignTokens.SurfaceMuted)
+                        .clip(RoundedCornerShape(DesignTokens.ChipRadius))
+                        .background(if (isSelected && enabled) DesignTokens.AccentRose else DesignTokens.Surface)
+                        .border(
+                            width = DesignTokens.HairlineWidth,
+                            color = if (isSelected && enabled) DesignTokens.AccentRose else DesignTokens.BorderHairline,
+                            shape = RoundedCornerShape(DesignTokens.ChipRadius)
+                        )
                         .clickable(enabled = enabled, role = Role.Tab) { onSelect(tempo) }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
@@ -628,8 +655,7 @@ private fun TempoSelector(
                             isSelected -> DesignTokens.AccentOnRose
                             else -> DesignTokens.InkPrimary
                         },
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
+                        style = DesignTokens.CompactSegmentLabelStyle
                     )
                 }
             }
@@ -647,29 +673,24 @@ private fun AutoStopSelector(
         Text(
             text = "自動停止",
             color = DesignTokens.InkSecondary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
+            style = DesignTokens.SectionLabelStyle
         )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(DesignTokens.SurfaceMuted)
-                .border(
-                    width = DesignTokens.HairlineWidth,
-                    color = DesignTokens.BorderHairline,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             AutoStopOption.entries.forEach { option ->
                 val isSelected = option == selected
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (isSelected) DesignTokens.AccentRose else DesignTokens.SurfaceMuted)
+                        .clip(RoundedCornerShape(DesignTokens.ChipRadius))
+                        .background(if (isSelected) DesignTokens.AccentRose else DesignTokens.Surface)
+                        .border(
+                            width = DesignTokens.HairlineWidth,
+                            color = if (isSelected) DesignTokens.AccentRose else DesignTokens.BorderHairline,
+                            shape = RoundedCornerShape(DesignTokens.ChipRadius)
+                        )
                         .clickable(enabled = enabled, role = Role.Tab) { onSelect(option) }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
@@ -677,8 +698,7 @@ private fun AutoStopSelector(
                     Text(
                         text = autoStopDisplayName(option),
                         color = if (isSelected) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
+                        style = DesignTokens.CompactSegmentLabelStyle
                     )
                 }
             }

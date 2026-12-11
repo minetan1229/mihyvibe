@@ -65,15 +65,33 @@ if [ "${#SOURCE_FILES[@]}" -gt 0 ]; then
     fi
   done
 
-  # 5. Enforce Hallmark Floor: no literal Color(0x...) outside DesignTokens.kt
+  # 5a. Enforce Hallmark Gate 7a: no pure white/black in DesignTokens.kt
+  for file in "${SOURCE_FILES[@]}"; do
+    case "$file" in
+      *DesignTokens.kt)
+        if grep -niE 'Color\(0xFF(FFFFFF|000000)\)' "$file" >/dev/null 2>&1; then
+          while IFS= read -r match; do
+            report_violation "Pure white/black color forbidden in DesignTokens.kt (Gate 7a) in $file:$match"
+          done < <(grep -niE 'Color\(0xFF(FFFFFF|000000)\)' "$file")
+        fi
+        ;;
+    esac
+  done
+
+  # 5b. Enforce Hallmark Gate 48: no literal Color(0x...) or fontSize = outside DesignTokens.kt
   for file in "${SOURCE_FILES[@]}"; do
     case "$file" in
       *DesignTokens.kt) continue ;;
       *.kt)
         if grep -nE 'Color\(0x[0-9A-Fa-f]{6,8}' "$file" >/dev/null 2>&1; then
           while IFS= read -r match; do
-            report_violation "Literal Color outside DesignTokens.kt in $file:$match"
+            report_violation "Literal Color outside DesignTokens.kt (Gate 48) in $file:$match"
           done < <(grep -nE 'Color\(0x[0-9A-Fa-f]{6,8}' "$file")
+        fi
+        if grep -nE 'fontSize[[:space:]]*=' "$file" >/dev/null 2>&1; then
+          while IFS= read -r match; do
+            report_violation "Literal fontSize outside DesignTokens.kt (Gate 48) in $file:$match"
+          done < <(grep -nE 'fontSize[[:space:]]*=' "$file")
         fi
         ;;
     esac
