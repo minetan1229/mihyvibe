@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.0 (2026-12-11)
+
+- **Full-Gain Haptics & Perceptual Gamma**: Switched `AndroidVibratorAdapter` to `VibrationAttributes.USAGE_ALARM` (API 33+) and `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION` (API 26–32) to bypass OS media/touch attenuation. Applied `PERCEPTUAL_GAMMA = 0.55` in `AmplitudeMapper` with `.roundToInt()` scaling, and boosted `PULSE` (`420ms` ON / `160ms` OFF) and `RANDOM` (`200–480ms`, `0.55` amplitude floor, `MIN_SEGMENT_MS = 30ms`).
+- **Smooth `sin^2` WAVE Mode & Synchronized Visualizer**: Replaced the 8-step staircase waveform in `PatternGenerator` with a 40-step × `50ms` `sin^2` breathing curve (`0 -> 1.0 -> 0`) plus a `120ms` rest (41 segments, `repeatIndex = 0`), and replaced the 6-petal wave path in `MainScreen` with dual concentric rings synchronized to `sin^2(pi * phase)`.
+- **Hallmark Floor UI, Bundled Fonts & Guardrails**: Bundled `Space Grotesk SemiBold` and `Zen Kaku Gothic New Medium/Bold` in `res/font/`, centralized all `TextStyle` and color tokens in `DesignTokens.kt` without `#FFFFFF`/`#000000` (Gate 7a / 48), flattened the layout with `1dp` `HorizontalDivider`s and a Swiss-industrial 48-tick dial visualizer, removed middle-dot (`・`) meta strings and blur glows, and enforced Gate 7a and Gate 48 mechanically in `tools/guard.sh`.
+- **Swiss-Minimal Pale-Pink Artwork Refresh**: Replaced background, orb, adaptive/mipmap launcher icons, README app icon, and hero banner with Swiss-minimal pale-pink assets.
+
 ## v0.2.0 (2026-12-11)
 
 - **Fix Restart Crash**: Injected `initialState` directly into `VibeEngine` and moved `promoteToForeground()` ahead of state updates in `VibeForegroundService`, fixing the crash when restarting the app with saved non-default settings.
