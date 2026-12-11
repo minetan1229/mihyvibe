@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.3 (2026-12-11)
+
+- **Redesigned App Icon**: Replaced the thin-line dial launcher icon with a bold, sculpted rose-blush heart-wave icon sized cleanly for Android Adaptive Icon safe zones, legacy mipmaps, and README.
+
 ## v0.3.2 (2026-12-11)
 
 - **Unified IBM Plex Sans JP Typography**: Replaced the mixed `Space Grotesk` + `Zen Kaku Gothic New` pairing with unified `IBM Plex Sans JP` (`Medium` / `SemiBold` / `Bold`) across all text tokens, applied `PlatformTextStyle(includeFontPadding = false)` and `LineHeightStyle(Center, Both)`, and fixed CJK fallback mismatches on mixed Japanese/numeric labels.
