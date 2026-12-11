@@ -213,11 +213,12 @@ class VibeForegroundService : Service() {
         val timerSuffix = state.remainingSeconds?.let {
             " / 残り ${TimerFormatter.formatMinutesSeconds(it)}"
         } ?: ""
-        val contentText = "${modeLabel(state.mode)}・強さ ${state.intensityPercent}%$timerSuffix"
+        val contentText = "${modeLabel(state.mode)} / 強さ ${state.intensityPercent}%$timerSuffix"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_vibe_notification)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(contentText)
+            .setSubText(getString(R.string.author_credit))
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(openAppIntent)

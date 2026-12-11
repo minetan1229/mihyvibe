@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +78,7 @@ fun MainScreen(
     onOpenBatterySettings: () -> Unit
 ) {
     var isLocked by rememberSaveable { mutableStateOf(false) }
+    var showStartupMotion by rememberSaveable { mutableStateOf(true) }
     val mappedAmplitude = AmplitudeMapper.toAndroidAmplitude(state.intensityPercent, state.capability)
     val hardwareReadout = when (state.capability) {
         AmplitudeCapability.SUPPORTED -> "$mappedAmplitude / 255"
@@ -104,7 +106,7 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(horizontal = DesignTokens.ScreenPadding, vertical = 14.dp),
+                .padding(horizontal = DesignTokens.ScreenPadding, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             HeaderRow(
@@ -117,7 +119,7 @@ fun MainScreen(
             )
 
             HorizontalDivider(
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = 10.dp),
                 thickness = DesignTokens.HairlineWidth,
                 color = DesignTokens.BorderHairline
             )
@@ -197,7 +199,23 @@ fun MainScreen(
                         )
                     }
                 }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.author_credit),
+                        color = DesignTokens.InkSecondary.copy(alpha = 0.65f),
+                        style = DesignTokens.AuthorFooterStyle
+                    )
+                }
             }
+        }
+
+        if (showStartupMotion) {
+            StartupMotionOverlay(onFinished = { showStartupMotion = false })
         }
     }
 }

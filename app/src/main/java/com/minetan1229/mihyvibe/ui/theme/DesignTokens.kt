@@ -20,6 +20,7 @@ object DesignTokens {
     val InkSecondary = Color(0xFF6E555E)
     val AccentRose = Color(0xFFC94A6A)
     val AccentRoseSoft = Color(0xFFE095A8)
+    val ThreadCrimson = Color(0xFFC63357)
     val AccentOnRose = Color(0xFFFFF7F9)
     val OrbOverlayIdle = Color(0x472B1C22)
     val OrbOverlayRunning = Color(0x66C94A6A)
@@ -42,6 +43,30 @@ object DesignTokens {
         fontSize = 24.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.4).sp
+    )
+
+    val SplashTitleStyle = TextStyle(
+        fontFamily = DisplayFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.6).sp
+    )
+
+    val AuthorCreditStyle = TextStyle(
+        fontFamily = DisplayFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.8.sp
+    )
+
+    val AuthorFooterStyle = TextStyle(
+        fontFamily = DisplayFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 10.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.6.sp
     )
 
     val StatusStyle = TextStyle(
