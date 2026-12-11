@@ -1,10 +1,12 @@
 # Changelog
 
+## v0.2.0 (2026-12-11)
+
+- **Fix Restart Crash**: Injected `initialState` directly into `VibeEngine` and moved `promoteToForeground()` ahead of state updates in `VibeForegroundService`, fixing the crash when restarting the app with saved non-default settings.
+- **Fix Continuous Cutoff**: Enabled hardware-level looping (`repeatIndex = 0`) for `CONTINUOUS`, `PULSE`, and `WAVE` modes combined with a 20-second seamless watchdog refresh, plus a header shortcut to Android battery optimization settings.
+- **Visual Redesign & New Icon**: Added generated pale-pink silk background artwork, rose-quartz orb button, real-time mode/intensity/tempo-reactive Compose `Canvas` visualizer, frosted glass control panel, and new rose-quartz adaptive & mipmap launcher icons.
+- **README Redesign**: Added centered app logo, hero banner artwork, and CI / Release / Kotlin / Android / Open in VS Code badges.
+
 ## v0.1.0 (2026-12-11)
 
-- **Core**: Continuous background vibration via `ForegroundService` (`specialUse`) + `PARTIAL_WAKE_LOCK` + periodic chunk re-submission.
-- **Intensity**: Real-time `0%..100%` slider (`0..255` Android amplitude) with `25% / 50% / 75% / 100%` presets and `hasAmplitudeControl() == false` fallback banner.
-- **Modes & Tempo**: `CONTINUOUS`, `PULSE`, `WAVE`, and `RANDOM` modes with live tempo scaling (`SLOW` / `NORMAL` / `FAST`).
-- **Safety & Comfort**: Default unlimited operation plus optional `15m / 30m / 60m` auto-stop timer, accidental-touch UI lock, notification Stop action, and `SharedPreferences` setting persistence.
-- **UI**: Single-screen matte pale-pink (`Soft Tactile Blush`) Jetpack Compose UI following `Nutlope/hallmark` Floor constraints.
-- **Governance & CI**: `AGENTS.md` (read-only), `.agents/` 4-split, `tools/guard.sh`, GitHub Actions CI (`ci.yml`), and tag-driven GitHub Release workflow (`release.yml`).
+- Initial release with continuous foreground vibration, intensity slider (`0..100%`), 4 modes, tempo scaling, auto-stop timer, UI lock, and GitHub Actions CI/Release.
