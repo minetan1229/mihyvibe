@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.7 (2026-12-11)
+
+- **Sakura-Pink & Red-Thread Heart App Icon**: Replaced the near-white icon with a luminous sakura-to-rose pink gradient background and a classically proportioned, symmetrical red silk thread heart across the Adaptive Icon foreground, legacy mipmaps (`mdpi`–`xxxhdpi`), and README icon.
+
 ## v0.3.6 (2026-12-11)
 
 - **Crisp Crimson Red-Thread Heart App Icon**: Replaced the icon palette with vivid crimson red (`#D91E41`) on luminous porcelain-blush (`#FFFDFD` → `#FCEEF2`), drawn as a smooth $C^1$-continuous single red thread flowing from left edge to right edge through a central heart.
