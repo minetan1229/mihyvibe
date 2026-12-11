@@ -20,7 +20,7 @@
 
 <br />
 
-<img src="docs/assets/hero-banner.jpg" width="100%" alt="mihyvibe Swiss-minimal 48-tick haptic dial hero banner by minetan1229" />
+<img src="docs/assets/hero-banner.jpg" width="100%" alt="mihyvibe sakura-pink red-thread heart hero banner by minetan1229" />
 
 </div>
 
