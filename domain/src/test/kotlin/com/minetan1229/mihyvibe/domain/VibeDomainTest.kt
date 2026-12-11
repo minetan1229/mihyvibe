@@ -5,15 +5,46 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.random.Random
 
 class AmplitudeMapperTest {
     @Test
     fun mapsBoundaryPercentagesForSupportedHardware() {
         assertEquals(0, AmplitudeMapper.toAndroidAmplitude(0, AmplitudeCapability.SUPPORTED))
-        assertEquals(2, AmplitudeMapper.toAndroidAmplitude(1, AmplitudeCapability.SUPPORTED))
-        assertEquals(127, AmplitudeMapper.toAndroidAmplitude(50, AmplitudeCapability.SUPPORTED))
+        assertEquals(20, AmplitudeMapper.toAndroidAmplitude(1, AmplitudeCapability.SUPPORTED))
+        assertEquals(174, AmplitudeMapper.toAndroidAmplitude(50, AmplitudeCapability.SUPPORTED))
         assertEquals(255, AmplitudeMapper.toAndroidAmplitude(100, AmplitudeCapability.SUPPORTED))
+    }
+
+    @Test
+    fun appliesPerceptualGammaCurveMonotonicallyAcrossActiveRange() {
+        var previous = 0
+        for (percent in 1..99) {
+            val mapped = AmplitudeMapper.toAndroidAmplitude(percent, AmplitudeCapability.SUPPORTED)
+            val expected = ((percent / 100.0).pow(AmplitudeMapper.PERCEPTUAL_GAMMA) * 255)
+                .roundToInt()
+                .coerceIn(1, 255)
+            assertEquals(expected, mapped)
+            assertTrue(mapped in 1..255)
+            assertTrue(mapped >= previous)
+            previous = mapped
+        }
+        assertTrue(AmplitudeMapper.toAndroidAmplitude(50, AmplitudeCapability.SUPPORTED) > 128)
+    }
+
+    @Test
+    fun scaleAmplitudeRoundsToNearestInt() {
+        assertEquals(0, AmplitudeMapper.scaleAmplitude(0, 0.5, AmplitudeCapability.SUPPORTED))
+        assertEquals(0, AmplitudeMapper.scaleAmplitude(200, 0.0, AmplitudeCapability.SUPPORTED))
+        assertEquals(128, AmplitudeMapper.scaleAmplitude(255, 0.5, AmplitudeCapability.SUPPORTED))
+        assertEquals(
+            AmplitudeMapper.DEFAULT_AMPLITUDE,
+            AmplitudeMapper.scaleAmplitude(AmplitudeMapper.DEFAULT_AMPLITUDE, 0.5, AmplitudeCapability.UNSUPPORTED)
+        )
     }
 
     @Test
@@ -64,15 +95,85 @@ class PatternGeneratorTest {
     }
 
     @Test
-    fun waveScalesMonotonicallyUpToPeak() {
+    fun waveGeneratesSinSquaredBreathingCurveWithRest() {
         val chunk = PatternGenerator.generate(
             mode = VibeMode.WAVE,
             intensityPercent = 100,
-            capability = AmplitudeCapability.SUPPORTED
+            capability = AmplitudeCapability.SUPPORTED,
+            tempo = VibeTempo.NORMAL
         )
-        assertEquals(255, chunk.amplitudes.max())
-        assertTrue(chunk.amplitudes[0] < chunk.amplitudes[3])
-        assertTrue(chunk.amplitudes[3] > chunk.amplitudes[7])
+        assertEquals(41, chunk.timingsMs.size)
+        assertEquals(0, chunk.repeatIndex)
+        for (i in 0 until 40) {
+            assertEquals(50L, chunk.timingsMs[i])
+        }
+        assertEquals(120L, chunk.timingsMs[40])
+        assertEquals(0, chunk.amplitudes[40])
+        assertEquals(0, chunk.amplitudes[0])
+        assertEquals(0, chunk.amplitudes[39])
+        assertEquals(255, chunk.amplitudes[19])
+        assertEquals(255, chunk.amplitudes[20])
+        for (i in 0 until 20) {
+            assertEquals(chunk.amplitudes[i], chunk.amplitudes[39 - i])
+            assertTrue(chunk.amplitudes[i] <= chunk.amplitudes[i + 1])
+        }
+    }
+
+    @Test
+    fun waveUnsupportedCapabilityUsesThresholdedDefaultAmplitude() {
+        val chunk = PatternGenerator.generate(
+            mode = VibeMode.WAVE,
+            intensityPercent = 100,
+            capability = AmplitudeCapability.UNSUPPORTED,
+            tempo = VibeTempo.NORMAL
+        )
+        assertEquals(41, chunk.amplitudes.size)
+        assertEquals(0, chunk.amplitudes[40])
+        for (i in 0 until 40) {
+            val progress = (i + 0.5) / 40.0
+            val s = sin(PI * progress)
+            val factor = s * s
+            val expected = if (factor >= 0.35) AmplitudeMapper.DEFAULT_AMPLITUDE else 0
+            assertEquals(expected, chunk.amplitudes[i])
+        }
+    }
+
+    @Test
+    fun waveFastTempoRespectsMinSegmentMs() {
+        val chunk = PatternGenerator.generate(
+            mode = VibeMode.WAVE,
+            intensityPercent = 100,
+            capability = AmplitudeCapability.SUPPORTED,
+            tempo = VibeTempo.FAST
+        )
+        assertEquals(33L, chunk.timingsMs[0])
+        assertEquals(78L, chunk.timingsMs[40])
+    }
+
+    @Test
+    fun pulseAndRandomUseBoostedDurationsAndFloor() {
+        val pulse = PatternGenerator.generate(
+            mode = VibeMode.PULSE,
+            intensityPercent = 100,
+            capability = AmplitudeCapability.SUPPORTED,
+            tempo = VibeTempo.NORMAL
+        )
+        assertEquals(8, pulse.timingsMs.size)
+        assertEquals(420L, pulse.timingsMs[0])
+        assertEquals(160L, pulse.timingsMs[1])
+
+        val randomChunk = PatternGenerator.generate(
+            mode = VibeMode.RANDOM,
+            intensityPercent = 100,
+            capability = AmplitudeCapability.SUPPORTED,
+            random = Random(99),
+            tempo = VibeTempo.NORMAL
+        )
+        assertTrue(randomChunk.timingsMs.all { it in 200L..480L })
+        val minExpectedAmplitude = (255 * 0.55).roundToInt()
+        for (i in randomChunk.amplitudes.indices step 2) {
+            assertTrue(randomChunk.amplitudes[i] >= minExpectedAmplitude)
+        }
     }
 
     @Test
@@ -227,7 +328,7 @@ class VibeEngineTest {
         assertNull(scheduler.pendingAction)
 
         engine.setIntensity(50)
-        assertEquals(127, output.played.last().amplitudes.first())
+        assertEquals(174, output.played.last().amplitudes.first())
     }
 
     @Test
