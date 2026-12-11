@@ -1,5 +1,6 @@
 package com.minetan1229.mihyvibe.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -145,7 +146,7 @@ fun MainScreen(
                     )
                     if (isLocked) {
                         Text(
-                            text = "右上の「ロック中」をタップして解除",
+                            text = stringResource(id = R.string.lock_unlock_hint),
                             color = DesignTokens.InkSecondary,
                             style = DesignTokens.LockHintStyle
                         )
@@ -236,14 +237,17 @@ private fun HeaderRow(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "mihyvibe",
+                text = stringResource(id = R.string.app_name),
                 color = DesignTokens.InkPrimary,
                 style = DesignTokens.BrandTitleStyle
             )
             val statusText = when {
-                !isRunning -> "待機中  $hardwareReadout"
-                remainingSeconds != null -> "稼働中  残り ${TimerFormatter.formatMinutesSeconds(remainingSeconds)}"
-                else -> "稼働中  $hardwareReadout"
+                !isRunning -> stringResource(id = R.string.status_idle, hardwareReadout)
+                remainingSeconds != null -> stringResource(
+                    id = R.string.status_running_timer,
+                    TimerFormatter.formatMinutesSeconds(remainingSeconds)
+                )
+                else -> stringResource(id = R.string.status_running, hardwareReadout)
             }
             Text(
                 text = statusText,
@@ -254,12 +258,12 @@ private fun HeaderRow(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeaderChip(
-                label = "停止防止",
+                label = stringResource(id = R.string.chip_battery_guard),
                 active = false,
                 onClick = onOpenBatterySettings
             )
             HeaderChip(
-                label = if (isLocked) "ロック中" else "ロック",
+                label = stringResource(id = if (isLocked) R.string.chip_locked else R.string.chip_lock),
                 active = isLocked,
                 onClick = onToggleLock
             )
@@ -309,7 +313,7 @@ private fun UnsupportedAmplitudeBanner() {
             .padding(horizontal = 12.dp, vertical = 9.dp)
     ) {
         Text(
-            text = "この端末は強度調整に非対応のため、ON / OFF 動作で稼働します。",
+            text = stringResource(id = R.string.unsupported_amplitude_banner),
             color = DesignTokens.WarningInk,
             style = DesignTokens.BannerBodyStyle
         )
@@ -464,7 +468,8 @@ private fun InteractiveVibeDial(
             }
         }
 
-        val label = if (state.isRunning) "停止" else "開始"
+        val label = stringResource(id = if (state.isRunning) R.string.action_stop else R.string.action_start)
+        val modeLabel = stringResource(id = modeLabelRes(state.mode))
         Surface(
             modifier = Modifier
                 .size(DesignTokens.PrimaryButtonSize)
@@ -507,9 +512,9 @@ private fun InteractiveVibeDial(
                         color = DesignTokens.AccentOnRose,
                         style = DesignTokens.OrbActionStyle
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
                     Text(
-                        text = "${modeDisplayName(state.mode)}  ${state.intensityPercent}%",
+                        text = "$modeLabel  ${state.intensityPercent}%",
                         color = DesignTokens.AccentOnRose.copy(alpha = 0.92f),
                         style = DesignTokens.OrbMetaStyle
                     )
@@ -533,7 +538,7 @@ private fun IntensitySection(
             verticalAlignment = Alignment.Bottom
         ) {
             Text(
-                text = "強さ",
+                text = stringResource(id = R.string.section_intensity),
                 color = DesignTokens.InkSecondary,
                 style = DesignTokens.SectionLabelStyle
             )
@@ -599,7 +604,7 @@ private fun ModeSelector(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = "パターン",
+            text = stringResource(id = R.string.section_mode),
             color = DesignTokens.InkSecondary,
             style = DesignTokens.SectionLabelStyle
         )
@@ -624,7 +629,7 @@ private fun ModeSelector(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = modeDisplayName(mode),
+                        text = stringResource(id = modeLabelRes(mode)),
                         color = if (isSelected) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
                         style = DesignTokens.SegmentLabelStyle
                     )
@@ -642,7 +647,7 @@ private fun TempoSelector(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = "リズム速度",
+            text = stringResource(id = R.string.section_tempo),
             color = DesignTokens.InkSecondary,
             style = DesignTokens.SectionLabelStyle
         )
@@ -667,7 +672,7 @@ private fun TempoSelector(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = tempoDisplayName(tempo),
+                        text = stringResource(id = tempoLabelRes(tempo)),
                         color = when {
                             !enabled -> DesignTokens.InkSecondary.copy(alpha = 0.5f)
                             isSelected -> DesignTokens.AccentOnRose
@@ -689,7 +694,7 @@ private fun AutoStopSelector(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = "自動停止",
+            text = stringResource(id = R.string.section_auto_stop),
             color = DesignTokens.InkSecondary,
             style = DesignTokens.SectionLabelStyle
         )
@@ -714,7 +719,7 @@ private fun AutoStopSelector(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = autoStopDisplayName(option),
+                        text = stringResource(id = autoStopLabelRes(option)),
                         color = if (isSelected) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
                         style = DesignTokens.CompactSegmentLabelStyle
                     )
@@ -724,22 +729,25 @@ private fun AutoStopSelector(
     }
 }
 
-private fun modeDisplayName(mode: VibeMode): String = when (mode) {
-    VibeMode.CONTINUOUS -> "連続"
-    VibeMode.PULSE -> "パルス"
-    VibeMode.WAVE -> "波"
-    VibeMode.RANDOM -> "ランダム"
+@StringRes
+private fun modeLabelRes(mode: VibeMode): Int = when (mode) {
+    VibeMode.CONTINUOUS -> R.string.mode_continuous
+    VibeMode.PULSE -> R.string.mode_pulse
+    VibeMode.WAVE -> R.string.mode_wave
+    VibeMode.RANDOM -> R.string.mode_random
 }
 
-private fun tempoDisplayName(tempo: VibeTempo): String = when (tempo) {
-    VibeTempo.SLOW -> "遅"
-    VibeTempo.NORMAL -> "標準"
-    VibeTempo.FAST -> "速"
+@StringRes
+private fun tempoLabelRes(tempo: VibeTempo): Int = when (tempo) {
+    VibeTempo.SLOW -> R.string.tempo_slow
+    VibeTempo.NORMAL -> R.string.tempo_normal
+    VibeTempo.FAST -> R.string.tempo_fast
 }
 
-private fun autoStopDisplayName(option: AutoStopOption): String = when (option) {
-    AutoStopOption.UNLIMITED -> "無制限"
-    AutoStopOption.MINUTES_15 -> "15m"
-    AutoStopOption.MINUTES_30 -> "30m"
-    AutoStopOption.MINUTES_60 -> "60m"
+@StringRes
+private fun autoStopLabelRes(option: AutoStopOption): Int = when (option) {
+    AutoStopOption.UNLIMITED -> R.string.auto_stop_unlimited
+    AutoStopOption.MINUTES_15 -> R.string.auto_stop_15m
+    AutoStopOption.MINUTES_30 -> R.string.auto_stop_30m
+    AutoStopOption.MINUTES_60 -> R.string.auto_stop_60m
 }

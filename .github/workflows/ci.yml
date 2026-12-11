@@ -39,7 +39,7 @@ jobs:
           path: domain/build/test-results/test/
 
   android-check:
-    name: Android Unit Test, Lint & Debug APK
+    name: Android Unit Test, Lint & Dual Debug APKs (ja / en)
     runs-on: ubuntu-latest
     needs: [domain-test]
     steps:
@@ -49,14 +49,16 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Run Android unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
-      - name: Run Android Lint
-        run: ./gradlew :app:lintDebug --stacktrace
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
-      - name: Upload Debug APK
+      - name: Run Android unit tests (ja & en)
+        run: ./gradlew :app:testJaDebugUnitTest :app:testEnDebugUnitTest --stacktrace
+      - name: Run Android Lint (ja & en)
+        run: ./gradlew :app:lintJaDebug :app:lintEnDebug --stacktrace
+      - name: Build Debug APKs (ja & en)
+        run: ./gradlew :app:assembleJaDebug :app:assembleEnDebug --stacktrace
+      - name: Upload Debug APKs
         uses: actions/upload-artifact@v4
         with:
-          name: mihyvibe-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: mihyvibe-debug-apks
+          path: |
+            app/build/outputs/apk/ja/debug/app-ja-debug.apk
+            app/build/outputs/apk/en/debug/app-en-debug.apk

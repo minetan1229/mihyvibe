@@ -26,7 +26,8 @@
 
 - **赤い糸のハート起動モーション**: アプリ起動時に画面両脇から2本の赤い糸が伸びて中央でハートを結び、`mihyvibe` のタイトルとともにメイン画面へシームレスに遷移します（タップでスキップ可能）。
 - **フルゲイン駆動＆体感ガンマ補正**: API 33+ で `VibrationAttributes.USAGE_ALARM`、API 26–32 で `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION` を使用し、OS のメディア/タッチ減衰なしで駆動。`PERCEPTUAL_GAMMA = 0.55` により中〜高強度の体感を底上げしています。
-- **Hallmark Floor 準拠の薄ピンク UI**: `Space Grotesk` + `Zen Kaku Gothic New` フォントを同梱し、純白・純黒を排除した薄ピンク系トーン、1dp の `HorizontalDivider`、スイス・インダストリアル調の 48目盛りダイヤルで構成しています。
+- **Hallmark Floor 準拠の薄ピンク UI**: `IBM Plex Sans JP`（和欧統一）＋ `includeFontPadding = false` で日本語と数字の縦位置・骨格を完全統一。純白・純黒を排除した薄ピンク系トーン、1dp の `HorizontalDivider`、スイス・インダストリアル調の 48目盛りダイヤルで構成しています。
+- **日本語版 / 英語版デュアル APK**: 日本語 UI 専用の `-ja` 版と英語 UI 専用の `-en` 版を独立ビルドして配布しています。
 - **途切れにくいバックグラウンド連続稼働**: `ForegroundService` (`specialUse`) + 有期限更新 `PARTIAL_WAKE_LOCK` + ハードウェアネイティブ無限ループ（`repeat = 0`）+ 20秒ウォッチドッグ再投入で連続稼働を維持します。
 
 ## 4つの振動モード
@@ -37,23 +38,26 @@
 
 | モード | 波形仕様 |
 |---|---|
-| **連続 (`CONTINUOUS`)** | 選択強度で一定出力を維持するハードウェア連続ループ（`repeatIndex = 0`）。 |
-| **パルス (`PULSE`)** | `420ms` ON / `160ms` OFF × 4 サイクルのリズミカルな断続波形（テンポ連動）。 |
-| **波 (`WAVE`)** | 40段階 × `50ms` の $\sin^2$ 呼吸カーブ（`0 -> 1.0 -> 0`）+ `120ms` 休止（計41セグメント）。UI の2重同心円リングも $\sin^2(\pi \cdot \text{phase})$ に同期。 |
-| **ランダム (`RANDOM`)** | `200ms–480ms` 間隔、強度下限 `55%` 以上の有機的なランダムパルス。 |
+| **連続 (`CONTINUOUS` / Steady)** | 選択強度で一定出力を維持するハードウェア連続ループ（`repeatIndex = 0`）。 |
+| **パルス (`PULSE` / Pulse)** | `420ms` ON / `160ms` OFF × 4 サイクルのリズミカルな断続波形（テンポ連動）。 |
+| **波 (`WAVE` / Wave)** | 40段階 × `50ms` の $\sin^2$ 呼吸カーブ（`0 -> 1.0 -> 0`）+ `120ms` 休止（計41セグメント）。UI の2重同心円リングも $\sin^2(\pi \cdot \text{phase})$ に同期。 |
+| **ランダム (`RANDOM` / Random)** | `200ms–480ms` 間隔、強度下限 `55%` 以上の有機的なランダムパルス。 |
 
 ## インストール
 
-[GitHub Releases](https://github.com/minetan1229/mihyvibe/releases/latest) から最新の `mihyvibe-v*-debug.apk` をダウンロードして Android 端末にインストールしてください。
+[GitHub Releases](https://github.com/minetan1229/mihyvibe/releases/latest) から用途に合わせて APK をダウンロードしてインストールしてください。
 
-> **長時間連続稼働のヒント**: 端末の省電力機能でバックグラウンド停止される場合は、アプリ右上の **「停止防止」** から `mihyvibe` のバッテリー最適化を「制限なし」に設定してください。
+- **日本語版**: `mihyvibe-v*-ja-debug.apk`
+- **English Edition**: `mihyvibe-v*-en-debug.apk`
+
+> **長時間連続稼働のヒント**: 端末の省電力機能でバックグラウンド停止される場合は、アプリ右上の **「停止防止」**（英語版は **Keep Alive**）から `mihyvibe` のバッテリー最適化を「制限なし」に設定してください。
 
 ## アーキテクチャ
 
 ```text
 mihyvibe/
 ├── domain/     # Pure Kotlin (JVM) — 状態遷移・ガンマ補正・sin^2波形生成・タイマー（Android依存ゼロ）
-├── app/        # Android (Kotlin + Jetpack Compose) — VibratorAdapter・ForegroundService・起動モーション・48目盛りダイヤルUI
+├── app/        # Android (Kotlin + Jetpack Compose) — ja/enフレーバー・VibratorAdapter・ForegroundService・起動モーション・48目盛りダイヤルUI
 ├── tools/      # 機械検知ガード (guard.sh) および AGENTS.md 保護フック
 └── .agents/    # 設計ルール・要件・設計根拠・コマンドリファレンス
 ```
@@ -63,9 +67,9 @@ mihyvibe/
 ```bash
 bash tools/guard.sh
 ./gradlew :domain:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:lintDebug
-./gradlew :app:assembleDebug
+./gradlew :app:testJaDebugUnitTest :app:testEnDebugUnitTest
+./gradlew :app:lintJaDebug :app:lintEnDebug
+./gradlew :app:assembleJaDebug :app:assembleEnDebug
 ```
 
 <div align="right">

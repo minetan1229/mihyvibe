@@ -12,8 +12,20 @@ android {
         applicationId = "com.minetan1229.mihyvibe"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.3.2"
+    }
+
+    flavorDimensions += "language"
+    productFlavors {
+        create("ja") {
+            dimension = "language"
+            versionNameSuffix = "-ja"
+        }
+        create("en") {
+            dimension = "language"
+            versionNameSuffix = "-en"
+        }
     }
 
     buildTypes {

@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   release:
-    name: Verify & Publish APK Release
+    name: Verify & Publish Dual APK Release (ja / en)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,16 +23,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Run domain unit tests
         run: ./gradlew :domain:test --stacktrace
-      - name: Run Android unit tests and lint
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug --stacktrace
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Run Android unit tests and lint (ja & en)
+        run: ./gradlew :app:testJaDebugUnitTest :app:testEnDebugUnitTest :app:lintJaDebug :app:lintEnDebug --stacktrace
+      - name: Build Debug APKs (ja & en)
+        run: ./gradlew :app:assembleJaDebug :app:assembleEnDebug --stacktrace
       - name: Package release assets
         run: |
           TAG="${GITHUB_REF_NAME}"
           mkdir -p release-assets
-          cp app/build/outputs/apk/debug/app-debug.apk "release-assets/mihyvibe-${TAG}-debug.apk"
-          (cd release-assets && sha256sum "mihyvibe-${TAG}-debug.apk" > SHA256SUMS.txt)
+          cp app/build/outputs/apk/ja/debug/app-ja-debug.apk "release-assets/mihyvibe-${TAG}-ja-debug.apk"
+          cp app/build/outputs/apk/en/debug/app-en-debug.apk "release-assets/mihyvibe-${TAG}-en-debug.apk"
+          (cd release-assets && sha256sum "mihyvibe-${TAG}-ja-debug.apk" "mihyvibe-${TAG}-en-debug.apk" > SHA256SUMS.txt)
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

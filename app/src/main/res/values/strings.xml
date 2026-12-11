@@ -1,7 +1,34 @@
 <resources>
     <string name="app_name">mihyvibe</string>
     <string name="author_credit">by minetan1229</string>
-    <string name="notification_channel_name">バイブレーション稼働中</string>
-    <string name="notification_title">mihyvibe 稼働中</string>
-    <string name="notification_stop_action">停止</string>
+    <string name="notification_channel_name">Active Vibration</string>
+    <string name="notification_title">mihyvibe Running</string>
+    <string name="notification_stop_action">Stop</string>
+    <string name="notification_content">%1$s / Power %2$d%%</string>
+    <string name="notification_content_with_timer">%1$s / Power %2$d%% / Left %3$s</string>
+    <string name="status_idle">Idle  %1$s</string>
+    <string name="status_running">Running  %1$s</string>
+    <string name="status_running_timer">Running  Left %1$s</string>
+    <string name="chip_battery_guard">Keep Alive</string>
+    <string name="chip_lock">Lock</string>
+    <string name="chip_locked">Locked</string>
+    <string name="lock_unlock_hint">Tap \"Locked\" above to unlock</string>
+    <string name="unsupported_amplitude_banner">This device does not support amplitude control and runs in ON / OFF mode.</string>
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
+    <string name="section_intensity">Intensity</string>
+    <string name="section_mode">Pattern</string>
+    <string name="section_tempo">Tempo</string>
+    <string name="section_auto_stop">Auto Stop</string>
+    <string name="mode_continuous">Steady</string>
+    <string name="mode_pulse">Pulse</string>
+    <string name="mode_wave">Wave</string>
+    <string name="mode_random">Random</string>
+    <string name="tempo_slow">Slow</string>
+    <string name="tempo_normal">Mid</string>
+    <string name="tempo_fast">Fast</string>
+    <string name="auto_stop_unlimited">Off</string>
+    <string name="auto_stop_15m">15m</string>
+    <string name="auto_stop_30m">30m</string>
+    <string name="auto_stop_60m">60m</string>
 </resources>

@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">mihyvibe</string>
+    <string name="author_credit">by minetan1229</string>
+    <string name="notification_channel_name">バイブレーション稼働中</string>
+    <string name="notification_title">mihyvibe 稼働中</string>
+    <string name="notification_stop_action">停止</string>
+    <string name="notification_content">%1$s / 強さ %2$d%%</string>
+    <string name="notification_content_with_timer">%1$s / 強さ %2$d%% / 残り %3$s</string>
+    <string name="status_idle">待機中  %1$s</string>
+    <string name="status_running">稼働中  %1$s</string>
+    <string name="status_running_timer">稼働中  残り %1$s</string>
+    <string name="chip_battery_guard">停止防止</string>
+    <string name="chip_lock">ロック</string>
+    <string name="chip_locked">ロック中</string>
+    <string name="lock_unlock_hint">右上の「ロック中」をタップして解除</string>
+    <string name="unsupported_amplitude_banner">この端末は強度調整に非対応のため、ON / OFF 動作で稼働します。</string>
+    <string name="action_start">開始</string>
+    <string name="action_stop">停止</string>
+    <string name="section_intensity">強さ</string>
+    <string name="section_mode">パターン</string>
+    <string name="section_tempo">リズム速度</string>
+    <string name="section_auto_stop">自動停止</string>
+    <string name="mode_continuous">連続</string>
+    <string name="mode_pulse">パルス</string>
+    <string name="mode_wave">波</string>
+    <string name="mode_random">ランダム</string>
+    <string name="tempo_slow">遅</string>
+    <string name="tempo_normal">標準</string>
+    <string name="tempo_fast">速</string>
+    <string name="auto_stop_unlimited">無制限</string>
+    <string name="auto_stop_15m">15m</string>
+    <string name="auto_stop_30m">30m</string>
+    <string name="auto_stop_60m">60m</string>
+</resources>

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.2 (2026-12-11)
+
+- **Unified IBM Plex Sans JP Typography**: Replaced the mixed `Space Grotesk` + `Zen Kaku Gothic New` pairing with unified `IBM Plex Sans JP` (`Medium` / `SemiBold` / `Bold`) across all text tokens, applied `PlatformTextStyle(includeFontPadding = false)` and `LineHeightStyle(Center, Both)`, and fixed CJK fallback mismatches on mixed Japanese/numeric labels.
+- **Dual Language APKs (`ja` & `en`)**: Externalized all UI and notification strings into Android resources and introduced `ja` (Japanese) and `en` (English-only) Gradle product flavors, publishing both `mihyvibe-v0.3.2-ja-debug.apk` and `mihyvibe-v0.3.2-en-debug.apk` via GitHub Actions Release.
+
 ## v0.3.1 (2026-12-11)
 
 - **Red-Thread Heart Startup Motion**: Added `StartupMotionOverlay` where two crimson threads enter symmetrically from the left and right edges to weave a heart at the center, revealing the `mihyvibe` title and subtle `by minetan1229` credit before fading into the main dial (tap-to-skip supported).

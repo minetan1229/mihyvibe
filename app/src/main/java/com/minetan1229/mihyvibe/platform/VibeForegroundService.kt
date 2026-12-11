@@ -210,10 +210,15 @@ class VibeForegroundService : Service() {
             Intent(this, VibeForegroundService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val timerSuffix = state.remainingSeconds?.let {
-            " / 残り ${TimerFormatter.formatMinutesSeconds(it)}"
-        } ?: ""
-        val contentText = "${modeLabel(state.mode)} / 強さ ${state.intensityPercent}%$timerSuffix"
+        val modeText = modeLabel(state.mode)
+        val contentText = state.remainingSeconds?.let { remaining ->
+            getString(
+                R.string.notification_content_with_timer,
+                modeText,
+                state.intensityPercent,
+                TimerFormatter.formatMinutesSeconds(remaining)
+            )
+        } ?: getString(R.string.notification_content, modeText, state.intensityPercent)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_vibe_notification)
             .setContentTitle(getString(R.string.notification_title))
@@ -261,10 +266,10 @@ class VibeForegroundService : Service() {
     }
 
     private fun modeLabel(mode: VibeMode): String = when (mode) {
-        VibeMode.CONTINUOUS -> "連続"
-        VibeMode.PULSE -> "パルス"
-        VibeMode.WAVE -> "波"
-        VibeMode.RANDOM -> "ランダム"
+        VibeMode.CONTINUOUS -> getString(R.string.mode_continuous)
+        VibeMode.PULSE -> getString(R.string.mode_pulse)
+        VibeMode.WAVE -> getString(R.string.mode_wave)
+        VibeMode.RANDOM -> getString(R.string.mode_random)
     }
 
     companion object {
