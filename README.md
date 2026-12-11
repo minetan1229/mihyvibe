@@ -1,11 +1,12 @@
 <div align="center">
 
-<img src="docs/assets/app-icon.png" width="112" height="112" alt="mihyvibe app icon" />
+<img src="docs/assets/app-icon.png" width="96" height="96" alt="mihyvibe app icon" />
 
 # mihyvibe
 
-**Android 向け 連続・自動バイブレーションコントローラー**
-*Soft Tactile Blush UI × リアルタイム波紋ビジュアライザー × バックグラウンド常駐*
+**Android 向け 連続・自動バイブレーションコントローラー**  
+*Swiss-Minimal Soft Tactile Blush UI × 48目盛りダイヤル × フルゲイン駆動*  
+<sub>crafted by <a href="https://github.com/minetan1229">minetan1229</a></sub>
 
 [![CI](https://github.com/minetan1229/mihyvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/minetan1229/mihyvibe/actions/workflows/ci.yml)
 [![Release](https://github.com/minetan1229/mihyvibe/actions/workflows/release.yml/badge.svg)](https://github.com/minetan1229/mihyvibe/actions/workflows/release.yml)
@@ -17,18 +18,29 @@
 
 <br />
 
-<img src="docs/assets/hero-banner.jpg" width="100%" alt="mihyvibe rose-quartz haptic ripple banner" />
+<img src="docs/assets/hero-banner.jpg" width="100%" alt="mihyvibe Swiss-minimal 48-tick haptic dial hero banner by minetan1229" />
 
 </div>
 
----
-
 ## 特徴
 
-- **見て楽しいインタラクティブ UI**: 薄ピンクのシルクアート背景と中央のローズクォーツ球オーブが、強度・パターン・テンポに合わせてリアルタイムに脈動し、波紋・衝撃波・オーロラ波・スパークル粒子を描画します。
-- **途切れにくい連続バックグラウンド稼働**: `ForegroundService` (`specialUse`) + 有期限更新 `PARTIAL_WAKE_LOCK` + ハードウェアネイティブ無限ループ（`repeat = 0`）+ 20秒ウォッチドッグ再投入により、画面オフや連続使用時の自動打ち切りを防ぎます。
-- **リアルタイム強度＆パターン制御**: `0%〜100%`（Android `0..255`）のスライダー＆プリセット（`25% / 50% / 75% / 100%`）、4モード（`連続` / `パルス` / `波` / `ランダム`）、3段階テンポ（`遅` / `標準` / `速`）を稼働中に即時反映します。
-- **安全・快適機能**: デフォルト無制限のまま `15m / 30m / 60m` 自動停止タイマー、画面回転でも外れない誤操作ロック、常駐通知からのワンタップ停止、端末のバッテリー最適化設定へのショートカット、前回設定の自動記憶を搭載。
+- **赤い糸のハート起動モーション**: アプリ起動時に画面両脇から2本の赤い糸が伸びて中央でハートを結び、`mihyvibe` のタイトルとともにメイン画面へシームレスに遷移します（タップでスキップ可能）。
+- **フルゲイン駆動＆体感ガンマ補正**: API 33+ で `VibrationAttributes.USAGE_ALARM`、API 26–32 で `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION` を使用し、OS のメディア/タッチ減衰なしで駆動。`PERCEPTUAL_GAMMA = 0.55` により中〜高強度の体感を底上げしています。
+- **Hallmark Floor 準拠の薄ピンク UI**: `Space Grotesk` + `Zen Kaku Gothic New` フォントを同梱し、純白・純黒を排除した薄ピンク系トーン、1dp の `HorizontalDivider`、スイス・インダストリアル調の 48目盛りダイヤルで構成しています。
+- **途切れにくいバックグラウンド連続稼働**: `ForegroundService` (`specialUse`) + 有期限更新 `PARTIAL_WAKE_LOCK` + ハードウェアネイティブ無限ループ（`repeat = 0`）+ 20秒ウォッチドッグ再投入で連続稼働を維持します。
+
+## 4つの振動モード
+
+<div align="center">
+<img src="docs/assets/modes-overview.jpg" width="100%" alt="mihyvibe 4 vibration modes overview: CONTINUOUS, PULSE, WAVE sin^2, RANDOM" />
+</div>
+
+| モード | 波形仕様 |
+|---|---|
+| **連続 (`CONTINUOUS`)** | 選択強度で一定出力を維持するハードウェア連続ループ（`repeatIndex = 0`）。 |
+| **パルス (`PULSE`)** | `420ms` ON / `160ms` OFF × 4 サイクルのリズミカルな断続波形（テンポ連動）。 |
+| **波 (`WAVE`)** | 40段階 × `50ms` の $\sin^2$ 呼吸カーブ（`0 -> 1.0 -> 0`）+ `120ms` 休止（計41セグメント）。UI の2重同心円リングも $\sin^2(\pi \cdot \text{phase})$ に同期。 |
+| **ランダム (`RANDOM`)** | `200ms–480ms` 間隔、強度下限 `55%` 以上の有機的なランダムパルス。 |
 
 ## インストール
 
@@ -40,8 +52,8 @@
 
 ```text
 mihyvibe/
-├── domain/     # Pure Kotlin (JVM) — 状態遷移・強度マッピング・波形生成・タイマー（Android依存ゼロ）
-├── app/        # Android (Kotlin + Jetpack Compose) — VibratorManager・ForegroundService・ビジュアライザーUI
+├── domain/     # Pure Kotlin (JVM) — 状態遷移・ガンマ補正・sin^2波形生成・タイマー（Android依存ゼロ）
+├── app/        # Android (Kotlin + Jetpack Compose) — VibratorAdapter・ForegroundService・起動モーション・48目盛りダイヤルUI
 ├── tools/      # 機械検知ガード (guard.sh) および AGENTS.md 保護フック
 └── .agents/    # 設計ルール・要件・設計根拠・コマンドリファレンス
 ```
@@ -55,3 +67,7 @@ bash tools/guard.sh
 ./gradlew :app:lintDebug
 ./gradlew :app:assembleDebug
 ```
+
+<div align="right">
+<sub>© minetan1229 · mihyvibe</sub>
+</div>
