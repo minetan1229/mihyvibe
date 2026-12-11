@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.6 (2026-12-11)
+
+- **Crisp Crimson Red-Thread Heart App Icon**: Replaced the icon palette with vivid crimson red (`#D91E41`) on luminous porcelain-blush (`#FFFDFD` → `#FCEEF2`), drawn as a smooth $C^1$-continuous single red thread flowing from left edge to right edge through a central heart.
+- **English Documentation**: Added `README.en.md` and bilingual language switcher links at the top of `README.md` and `README.en.md`.
+
 ## v0.3.5 (2026-12-11)
 
 - **Minimal Heart & Ripple App Icon**: Removed the clock-like dial ticks from the app icon in favor of a mathematically symmetric rose heart centered inside twin concentric blush ripple rings.

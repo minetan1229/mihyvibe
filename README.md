@@ -8,6 +8,8 @@
 *Swiss-Minimal Soft Tactile Blush UI × 48目盛りダイヤル × フルゲイン駆動*  
 <sub>crafted by <a href="https://github.com/minetan1229">minetan1229</a></sub>
 
+**日本語** | [English](README.en.md)
+
 [![CI](https://github.com/minetan1229/mihyvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/minetan1229/mihyvibe/actions/workflows/ci.yml)
 [![Release](https://github.com/minetan1229/mihyvibe/actions/workflows/release.yml/badge.svg)](https://github.com/minetan1229/mihyvibe/actions/workflows/release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/minetan1229/mihyvibe?color=C94A6A&label=Release)](https://github.com/minetan1229/mihyvibe/releases/latest)
