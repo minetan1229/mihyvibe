@@ -55,6 +55,11 @@ class PatternGeneratorTest {
             assertTrue(chunk.totalDurationMs > 0L)
             assertEquals(chunk.timingsMs.size, chunk.amplitudes.size)
             assertTrue(chunk.amplitudes.any { it > 0 })
+            if (mode == VibeMode.RANDOM) {
+                assertEquals(-1, chunk.repeatIndex)
+            } else {
+                assertEquals(0, chunk.repeatIndex)
+            }
         }
     }
 
@@ -155,17 +160,43 @@ class VibeEngineTest {
     }
 
     @Test
-    fun startsInIdleAndLoopsIndefinitelyUntilStopped() {
+    fun nonDefaultInitialStateDoesNotTriggerPrematureStopCallback() {
         val output = FakeVibratorOutput()
         val scheduler = FakeChunkScheduler()
-        val engine = VibeEngine(output, scheduler)
+        var callbackCount = 0
+        val engine = VibeEngine(
+            vibratorOutput = output,
+            scheduler = scheduler,
+            initialState = VibeState(
+                isRunning = true,
+                intensityPercent = 92,
+                mode = VibeMode.WAVE,
+                tempo = VibeTempo.FAST,
+                autoStop = AutoStopOption.MINUTES_30
+            ),
+            onStateChanged = { callbackCount++ }
+        )
 
         assertFalse(engine.state.isRunning)
+        assertEquals(92, engine.state.intensityPercent)
+        assertEquals(VibeMode.WAVE, engine.state.mode)
+        assertEquals(0, callbackCount)
+    }
+
+    @Test
+    fun continuousModeRefreshesHardwareViaWatchdogInterval() {
+        val output = FakeVibratorOutput()
+        val scheduler = FakeChunkScheduler()
+        val clock = FakeClock(1_000L)
+        val engine = VibeEngine(output, scheduler, clock = clock)
+
         engine.start()
         assertTrue(engine.state.isRunning)
         assertEquals(1, output.played.size)
-        assertEquals(output.played.first().totalDurationMs, scheduler.pendingDelayMs)
+        assertEquals(0, output.played.first().repeatIndex)
+        assertEquals(VibeEngine.WATCHDOG_REFRESH_MS, scheduler.pendingDelayMs)
 
+        clock.currentMs += VibeEngine.WATCHDOG_REFRESH_MS
         scheduler.fireNext()
         assertEquals(2, output.played.size)
 

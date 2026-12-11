@@ -4,7 +4,7 @@ import kotlin.math.roundToLong
 import kotlin.random.Random
 
 object PatternGenerator {
-    private const val CONTINUOUS_CHUNK_MS = 2000L
+    private const val CONTINUOUS_CHUNK_MS = 5000L
     private const val PULSE_ON_MS = 350L
     private const val PULSE_OFF_MS = 200L
     private const val PULSE_CYCLES = 4
@@ -36,9 +36,11 @@ object PatternGenerator {
     }
 
     private fun generateContinuous(baseAmplitude: Int): VibeChunk {
+        // WHY: Hardware repeatIndex = 0 eliminates scheduler-induced gaps during continuous operation.
         return VibeChunk(
             timingsMs = longArrayOf(CONTINUOUS_CHUNK_MS),
-            amplitudes = intArrayOf(baseAmplitude)
+            amplitudes = intArrayOf(baseAmplitude),
+            repeatIndex = 0
         )
     }
 
@@ -53,7 +55,7 @@ object PatternGenerator {
             timings[i * 2 + 1] = offMs
             amplitudes[i * 2 + 1] = 0
         }
-        return VibeChunk(timings, amplitudes)
+        return VibeChunk(timings, amplitudes, repeatIndex = 0)
     }
 
     private fun generateWave(
@@ -70,7 +72,7 @@ object PatternGenerator {
                 AmplitudeMapper.scaleAmplitude(baseAmplitude, WAVE_FACTORS[index], capability)
             }
         }
-        return VibeChunk(timings, amplitudes)
+        return VibeChunk(timings, amplitudes, repeatIndex = 0)
     }
 
     private fun generateRandom(
@@ -90,6 +92,6 @@ object PatternGenerator {
                 AmplitudeMapper.scaleAmplitude(baseAmplitude, factor, capability)
             }
         }
-        return VibeChunk(timings, amplitudes)
+        return VibeChunk(timings, amplitudes, repeatIndex = -1)
     }
 }
