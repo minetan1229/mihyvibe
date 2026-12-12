@@ -27,7 +27,7 @@
 ## Features
 
 - **Red-Thread Heart Startup Motion**: On launch, two crimson threads glide symmetrically from the left and right edges to weave a heart at the center, revealing the `mihyvibe` title before fading smoothly into the main dial (tap anywhere to skip).
-- **Full-Gain Haptics & Perceptual Gamma**: Uses `VibrationAttributes.USAGE_ALARM` on API 33+ and `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION` on API 26–32 to bypass OS media/touch haptic attenuation. Applies `PERCEPTUAL_GAMMA = 0.55` to boost mid-to-high perceived strength.
+- **Full-Gain Haptics & Perceptual Gamma**: Uses `VibratorManager` + `CombinedVibration.createParallel` + `VibrationAttributes.USAGE_ALARM` on API 33+ and `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION` on API 26–32 to drive all available actuators at full alarm gain. Applies `PERCEPTUAL_GAMMA = 0.40` to further boost mid-to-high perceived strength.
 - **Hallmark Floor Soft Tactile Blush UI**: Unified `IBM Plex Sans JP` typography with `includeFontPadding = false`, zero `#FFFFFF`/`#000000` extremes, `1dp` `HorizontalDivider` hierarchy, and a Swiss-industrial 48-tick dial visualizer.
 - **Dual Language APKs (`ja` & `en`)**: Distributed as two independent APKs — Japanese edition (`-ja`) and English-only edition (`-en`).
 - **Uninterrupted Background Persistence**: Combines `ForegroundService` (`specialUse`), bounded renewable `PARTIAL_WAKE_LOCK`, hardware-native waveform looping (`repeatIndex = 0`), and a 20-second watchdog refresh.
@@ -41,9 +41,10 @@
 | Mode | Waveform Specification |
 |---|---|
 | **Steady (`CONTINUOUS`)** | Constant full-gain hardware loop (`repeatIndex = 0`) at the selected intensity. |
-| **Pulse (`PULSE`)** | Rhythmic `420ms` ON / `160ms` OFF × 4 cycles, scaled live by tempo (`Slow` / `Mid` / `Fast`). |
+| **Pulse (`PULSE`)** | High-duty `460ms` ON / `120ms` OFF × 4 cycles, scaled live by tempo (`Slow` / `Mid` / `Fast`). |
 | **Wave (`WAVE`)** | 40-step × `50ms` $\sin^2$ breathing curve (`0 -> 1.0 -> 0`) plus a `120ms` rest (41 segments). Synchronized with dual concentric $\sin^2(\pi \cdot \text{phase})$ UI rings. |
-| **Random (`RANDOM`)** | Organic `200ms–480ms` intervals with a `55%` minimum amplitude floor. |
+| **Random (`RANDOM`)** | High-output `200ms–480ms` intervals with a `65%` minimum amplitude floor. |
+| **Accent (`ACCENT`)** | 15-segment hardware loop packing 7 overdrive (`1.45x` → `255`) emphasis strikes separated by crisp zero-drops and contrast valleys to prevent sensory adaptation. |
 
 ## Installation
 

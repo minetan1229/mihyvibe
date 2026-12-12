@@ -27,12 +27,12 @@
 ## 特徴
 
 - **赤い糸のハート起動モーション**: アプリ起動時に画面両脇から2本の赤い糸が伸びて中央でハートを結び、`mihyvibe` のタイトルとともにメイン画面へシームレスに遷移します（タップでスキップ可能）。
-- **フルゲイン駆動＆体感ガンマ補正**: API 33+ で `VibrationAttributes.USAGE_ALARM`、API 26–32 で `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION` を使用し、OS のメディア/タッチ減衰なしで駆動。`PERCEPTUAL_GAMMA = 0.55` により中〜高強度の体感を底上げしています。
+- **フルゲイン駆動＆体感ガンマ補正**: API 33+ で `VibratorManager` + `CombinedVibration.createParallel` + `VibrationAttributes.USAGE_ALARM`、API 26–32 で `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION` を使用し、複数モーター端末も含めて減衰なしフルゲイン駆動。`PERCEPTUAL_GAMMA = 0.40` により中〜高強度の体感をさらに底上げしています。
 - **Hallmark Floor 準拠の薄ピンク UI**: `IBM Plex Sans JP`（和欧統一）＋ `includeFontPadding = false` で日本語と数字の縦位置・骨格を完全統一。純白・純黒を排除した薄ピンク系トーン、1dp の `HorizontalDivider`、スイス・インダストリアル調の 48目盛りダイヤルで構成しています。
 - **日本語版 / 英語版デュアル APK**: 日本語 UI 専用の `-ja` 版と英語 UI 専用の `-en` 版を独立ビルドして配布しています。
 - **途切れにくいバックグラウンド連続稼働**: `ForegroundService` (`specialUse`) + 有期限更新 `PARTIAL_WAKE_LOCK` + ハードウェアネイティブ無限ループ（`repeat = 0`）+ 20秒ウォッチドッグ再投入で連続稼働を維持します。
 
-## 4つの振動モード
+## 5つの振動モード
 
 <div align="center">
 <img src="docs/assets/modes-overview.jpg" width="100%" alt="mihyvibe 4 vibration modes overview: CONTINUOUS, PULSE, WAVE sin^2, RANDOM" />
@@ -41,9 +41,10 @@
 | モード | 波形仕様 |
 |---|---|
 | **連続 (`CONTINUOUS` / Steady)** | 選択強度で一定出力を維持するハードウェア連続ループ（`repeatIndex = 0`）。 |
-| **パルス (`PULSE` / Pulse)** | `420ms` ON / `160ms` OFF × 4 サイクルのリズミカルな断続波形（テンポ連動）。 |
+| **パルス (`PULSE` / Pulse)** | `460ms` ON / `120ms` OFF × 4 サイクルの高デューティ断続波形（テンポ連動）。 |
 | **波 (`WAVE` / Wave)** | 40段階 × `50ms` の $\sin^2$ 呼吸カーブ（`0 -> 1.0 -> 0`）+ `120ms` 休止（計41セグメント）。UI の2重同心円リングも $\sin^2(\pi \cdot \text{phase})$ に同期。 |
-| **ランダム (`RANDOM` / Random)** | `200ms–480ms` 間隔、強度下限 `55%` 以上の有機的なランダムパルス。 |
+| **ランダム (`RANDOM` / Random)** | `200ms–480ms` 間隔、強度下限 `65%` 以上の高出力ランダムパルス。 |
+| **強調 (`ACCENT` / Accent)** | `1.45×` オーバードライブ強調ヒット7発＋鋭い無振動ドロップ＆低谷を組み合わせた15セグメント強弱ループ（テンポ連動）。 |
 
 ## インストール
 

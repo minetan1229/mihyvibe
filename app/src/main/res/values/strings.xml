@@ -24,6 +24,7 @@
     <string name="mode_pulse">Pulse</string>
     <string name="mode_wave">Wave</string>
     <string name="mode_random">Random</string>
+    <string name="mode_accent">Accent</string>
     <string name="tempo_slow">Slow</string>
     <string name="tempo_normal">Mid</string>
     <string name="tempo_fast">Fast</string>

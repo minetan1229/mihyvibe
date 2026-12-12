@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.0 (2026-12-12)
+
+- **New `ACCENT` (`強調`) Mode**: Added a 5th hardware-looping 15-segment pattern featuring 7 overdrive emphasis strikes (`1.45x` clamped to `255`), crisp `45–110ms` zero-drops, and `30–40%` contrast valleys to eliminate sensory adaptation and maximize impact, paired with a dedicated multi-burst shockwave & radial spike visualizer.
+- **Stronger Full-Gain Haptics**: Upgraded API 33+ output to `VibratorManager.vibrate(CombinedVibration.createParallel(effect), USAGE_ALARM)` for parallel multi-actuator drive, strengthened `PERCEPTUAL_GAMMA` from `0.55` to `0.40`, raised `PULSE` duty cycle to `460ms ON / 120ms OFF`, and lifted `RANDOM` amplitude floor to `0.65`.
+
 ## v0.3.7 (2026-12-11)
 
 - **Sakura-Pink & Red-Thread Heart App Icon**: Replaced the near-white icon with a luminous sakura-to-rose pink gradient background and a classically proportioned, symmetrical red silk thread heart across the Adaptive Icon foreground, legacy mipmaps (`mdpi`–`xxxhdpi`), and README icon.

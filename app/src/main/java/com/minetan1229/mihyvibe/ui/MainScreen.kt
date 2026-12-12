@@ -344,13 +344,21 @@ private fun InteractiveVibeDial(
 
     val intensityFactor = if (state.isRunning) (state.intensityPercent / 100f).coerceIn(0.05f, 1f) else 0f
     val pulseScale = if (state.isRunning && state.intensityPercent > 0) {
-        if (state.mode == VibeMode.WAVE) {
-            val sine = sin(PI.toFloat() * phase)
-            val breath = sine * sine
-            1f + (0.012f + 0.036f * intensityFactor) * breath
-        } else {
-            val wave = sin(phase * 2f * PI.toFloat())
-            1f + (0.012f + 0.032f * intensityFactor) * wave
+        when (state.mode) {
+            VibeMode.WAVE -> {
+                val sine = sin(PI.toFloat() * phase)
+                val breath = sine * sine
+                1f + (0.012f + 0.036f * intensityFactor) * breath
+            }
+            VibeMode.ACCENT -> {
+                val beat = (phase * 4f) % 1f
+                val kick = if (beat < 0.35f) 1f - (beat / 0.35f) else 0f
+                1f + (0.018f + 0.048f * intensityFactor) * kick
+            }
+            else -> {
+                val wave = sin(phase * 2f * PI.toFloat())
+                1f + (0.012f + 0.032f * intensityFactor) * wave
+            }
         }
     } else {
         1f
@@ -461,6 +469,36 @@ private fun InteractiveVibeDial(
                                 color = dotColor.copy(alpha = (1f - p) * 0.85f),
                                 radius = dotRadius,
                                 center = Offset(px, py)
+                            )
+                        }
+                    }
+                    VibeMode.ACCENT -> {
+                        // WHY: Multi-burst shockwave rings + radial crimson emphasis spikes mirror the 7-accent overdrive pattern.
+                        for (burst in 0 until 3) {
+                            val raw = (phase * 3f + burst / 3f) % 1f
+                            val punch = 1f - (1f - raw) * (1f - raw) * (1f - raw)
+                            val radius = baseRadius + ringSpan * punch
+                            val alpha = (1f - raw) * (0.45f + 0.50f * intensityFactor)
+                            drawCircle(
+                                color = DesignTokens.ThreadCrimson.copy(alpha = alpha),
+                                radius = radius,
+                                center = center,
+                                style = Stroke(width = (3f * (1f - raw * 0.55f)).dp.toPx())
+                            )
+                        }
+                        val spikeCount = 8
+                        val beat = (phase * 4f) % 1f
+                        val kick = (1f - beat).coerceIn(0f, 1f)
+                        for (i in 0 until spikeCount) {
+                            val angle = (i.toFloat() / spikeCount) * 2f * PI.toFloat() + phase * PI.toFloat() * 0.5f
+                            val inner = baseRadius + 4.dp.toPx()
+                            val outer = inner + ringSpan * (0.28f + 0.62f * kick * intensityFactor)
+                            drawLine(
+                                color = DesignTokens.AccentRose.copy(alpha = 0.28f + 0.62f * kick),
+                                start = Offset(center.x + cos(angle) * inner, center.y + sin(angle) * inner),
+                                end = Offset(center.x + cos(angle) * outer, center.y + sin(angle) * outer),
+                                strokeWidth = 2.dp.toPx(),
+                                cap = StrokeCap.Round
                             )
                         }
                     }
@@ -610,7 +648,7 @@ private fun ModeSelector(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             VibeMode.entries.forEach { mode ->
                 val isSelected = mode == selected
@@ -625,13 +663,15 @@ private fun ModeSelector(
                             shape = RoundedCornerShape(DesignTokens.ControlRadius)
                         )
                         .clickable(enabled = enabled, role = Role.Tab) { onSelect(mode) }
-                        .padding(vertical = 9.dp),
+                        .padding(vertical = 9.dp, horizontal = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = stringResource(id = modeLabelRes(mode)),
                         color = if (isSelected) DesignTokens.AccentOnRose else DesignTokens.InkPrimary,
-                        style = DesignTokens.SegmentLabelStyle
+                        style = DesignTokens.CompactSegmentLabelStyle,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -735,6 +775,7 @@ private fun modeLabelRes(mode: VibeMode): Int = when (mode) {
     VibeMode.PULSE -> R.string.mode_pulse
     VibeMode.WAVE -> R.string.mode_wave
     VibeMode.RANDOM -> R.string.mode_random
+    VibeMode.ACCENT -> R.string.mode_accent
 }
 
 @StringRes

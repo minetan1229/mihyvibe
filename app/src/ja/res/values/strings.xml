@@ -24,6 +24,7 @@
     <string name="mode_pulse">パルス</string>
     <string name="mode_wave">波</string>
     <string name="mode_random">ランダム</string>
+    <string name="mode_accent">強調</string>
     <string name="tempo_slow">遅</string>
     <string name="tempo_normal">標準</string>
     <string name="tempo_fast">速</string>

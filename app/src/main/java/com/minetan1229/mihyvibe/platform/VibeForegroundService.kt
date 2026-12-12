@@ -270,6 +270,7 @@ class VibeForegroundService : Service() {
         VibeMode.PULSE -> getString(R.string.mode_pulse)
         VibeMode.WAVE -> getString(R.string.mode_wave)
         VibeMode.RANDOM -> getString(R.string.mode_random)
+        VibeMode.ACCENT -> getString(R.string.mode_accent)
     }
 
     companion object {

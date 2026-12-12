@@ -7,7 +7,7 @@ object AmplitudeMapper {
     const val DEFAULT_AMPLITUDE: Int = -1
     const val MIN_ACTIVE_AMPLITUDE: Int = 1
     const val MAX_AMPLITUDE: Int = 255
-    const val PERCEPTUAL_GAMMA: Double = 0.55
+    const val PERCEPTUAL_GAMMA: Double = 0.40
 
     fun clampPercent(percent: Int): Int = percent.coerceIn(0, 100)
 

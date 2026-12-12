@@ -7,8 +7,8 @@ import kotlin.random.Random
 
 object PatternGenerator {
     private const val CONTINUOUS_CHUNK_MS = 5000L
-    private const val PULSE_ON_MS = 420L
-    private const val PULSE_OFF_MS = 160L
+    private const val PULSE_ON_MS = 460L
+    private const val PULSE_OFF_MS = 120L
     private const val PULSE_CYCLES = 4
     private const val WAVE_STEPS = 40
     private const val WAVE_STEP_MS = 50L
@@ -18,7 +18,22 @@ object PatternGenerator {
     private const val RANDOM_SEGMENTS = 6
     private const val RANDOM_MIN_MS = 200L
     private const val RANDOM_MAX_MS = 480L
+    private const val RANDOM_AMPLITUDE_FLOOR = 0.65
+    private const val ACCENT_OVERDRIVE_FACTOR = 1.45
+    private const val ACCENT_UNSUPPORTED_THRESHOLD = 0.50
     private const val MIN_SEGMENT_MS = 30L
+
+    // WHY: 7 high-impact overdrive strikes separated by sharp zero-drops and low valleys prevent sensory adaptation.
+    private val ACCENT_TIMINGS_MS = longArrayOf(
+        140L, 240L, 65L, 150L, 50L,
+        260L, 130L, 120L, 45L, 120L,
+        45L, 140L, 95L, 440L, 110L
+    )
+    private val ACCENT_FACTORS = doubleArrayOf(
+        0.35, ACCENT_OVERDRIVE_FACTOR, 0.0, ACCENT_OVERDRIVE_FACTOR, 0.0,
+        ACCENT_OVERDRIVE_FACTOR, 0.30, ACCENT_OVERDRIVE_FACTOR, 0.0, ACCENT_OVERDRIVE_FACTOR,
+        0.0, ACCENT_OVERDRIVE_FACTOR, 0.40, ACCENT_OVERDRIVE_FACTOR, 0.0
+    )
 
     fun generate(
         mode: VibeMode,
@@ -33,6 +48,7 @@ object PatternGenerator {
             VibeMode.PULSE -> generatePulse(baseAmplitude, tempo)
             VibeMode.WAVE -> generateWave(baseAmplitude, capability, tempo)
             VibeMode.RANDOM -> generateRandom(baseAmplitude, capability, random, tempo)
+            VibeMode.ACCENT -> generateAccent(baseAmplitude, capability, tempo)
         }
     }
 
@@ -107,10 +123,31 @@ object PatternGenerator {
             if (baseAmplitude == 0 || index % 2 == 1) {
                 0
             } else {
-                val factor = 0.55 + random.nextDouble() * 0.45
+                val factor = RANDOM_AMPLITUDE_FLOOR + random.nextDouble() * (1.0 - RANDOM_AMPLITUDE_FLOOR)
                 AmplitudeMapper.scaleAmplitude(baseAmplitude, factor, capability)
             }
         }
         return VibeChunk(timings, amplitudes, repeatIndex = -1)
+    }
+
+    private fun generateAccent(
+        baseAmplitude: Int,
+        capability: AmplitudeCapability,
+        tempo: VibeTempo
+    ): VibeChunk {
+        val timings = LongArray(ACCENT_TIMINGS_MS.size) { index ->
+            scaleDuration(ACCENT_TIMINGS_MS[index], tempo)
+        }
+        val amplitudes = IntArray(ACCENT_FACTORS.size) { index ->
+            val factor = ACCENT_FACTORS[index]
+            if (baseAmplitude == 0 || factor <= 0.0) {
+                0
+            } else if (capability == AmplitudeCapability.UNSUPPORTED) {
+                if (factor >= ACCENT_UNSUPPORTED_THRESHOLD) AmplitudeMapper.DEFAULT_AMPLITUDE else 0
+            } else {
+                AmplitudeMapper.scaleAmplitude(baseAmplitude, factor, capability)
+            }
+        }
+        return VibeChunk(timings, amplitudes, repeatIndex = 0)
     }
 }

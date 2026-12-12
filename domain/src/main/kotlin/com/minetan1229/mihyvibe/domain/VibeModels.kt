@@ -4,7 +4,8 @@ enum class VibeMode {
     CONTINUOUS,
     PULSE,
     WAVE,
-    RANDOM
+    RANDOM,
+    ACCENT
 }
 
 enum class VibeTempo(val durationScale: Double) {

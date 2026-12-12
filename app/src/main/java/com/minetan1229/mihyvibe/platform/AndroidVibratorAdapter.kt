@@ -3,6 +3,7 @@ package com.minetan1229.mihyvibe.platform
 import android.content.Context
 import android.media.AudioAttributes
 import android.os.Build
+import android.os.CombinedVibration
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -12,7 +13,8 @@ import com.minetan1229.mihyvibe.domain.VibeChunk
 import com.minetan1229.mihyvibe.domain.VibratorOutput
 
 class AndroidVibratorAdapter(context: Context) : VibratorOutput {
-    private val vibrator: Vibrator = resolveVibrator(context)
+    private val vibratorManager: VibratorManager? = resolveVibratorManager(context)
+    private val vibrator: Vibrator = resolveVibrator(context, vibratorManager)
 
     fun detectCapability(): AmplitudeCapability {
         return if (vibrator.hasAmplitudeControl()) {
@@ -30,11 +32,16 @@ class AndroidVibratorAdapter(context: Context) : VibratorOutput {
             chunk.repeatIndex
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // WHY: USAGE_ALARM drives full-gain haptics without OS media or touch attenuation.
+            // WHY: Parallel CombinedVibration + USAGE_ALARM drives all available motors at full alarm gain without attenuation.
             val attributes = VibrationAttributes.Builder()
                 .setUsage(VibrationAttributes.USAGE_ALARM)
                 .build()
-            vibrator.vibrate(effect, attributes)
+            val manager = vibratorManager
+            if (manager != null) {
+                manager.vibrate(CombinedVibration.createParallel(effect), attributes)
+            } else {
+                vibrator.vibrate(effect, attributes)
+            }
         } else {
             vibrateWithAlarmAudioAttributes(effect)
         }
@@ -51,14 +58,24 @@ class AndroidVibratorAdapter(context: Context) : VibratorOutput {
     }
 
     override fun cancel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            vibratorManager?.cancel()
+        }
         vibrator.cancel()
     }
 
     companion object {
-        @Suppress("DEPRECATION")
-        private fun resolveVibrator(context: Context): Vibrator {
+        private fun resolveVibratorManager(context: Context): VibratorManager? {
             return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            } else {
+                null
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        private fun resolveVibrator(context: Context, manager: VibratorManager?): Vibrator {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && manager != null) {
                 manager.defaultVibrator
             } else {
                 context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
